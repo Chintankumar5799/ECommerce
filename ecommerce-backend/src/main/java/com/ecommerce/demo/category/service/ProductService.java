@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.CannotAcquireLockException;
@@ -31,6 +32,7 @@ import com.ecommerce.demo.category.entity.SubCategory;
 import com.ecommerce.demo.category.repository.ProductRepository;
 import com.ecommerce.demo.category.repository.ProductVariantsRepository;
 import com.ecommerce.demo.category.repository.SubCategoryRepository;
+import com.ecommerce.demo.helpdesk.ProductVectorIngestService;
 import com.ecommerce.demo.category.controller.ProductController;
 import com.ecommerce.demo.category.dto.ProductRequest;
 import com.ecommerce.demo.category.dto.ProductResponse;
@@ -51,15 +53,18 @@ public class ProductService {
 	private final SubCategoryRepository subCategoryRepository;
 	private final ProductVariantsRepository productVariantsRepository;
 	private final UserRepository userRepository;
+	private final ProductVectorIngestService vectorIngestService;
 
 	private final static Logger log = LoggerFactory.getLogger(ProductService.class);
 
 	public ProductService(ProductRepository productRepository, SubCategoryRepository subCategoryRepository,
-			ProductVariantsRepository productVariantsRepository, UserRepository userRepository) {
+			ProductVariantsRepository productVariantsRepository, UserRepository userRepository,
+			ProductVectorIngestService vectorIngestService) {
 		this.productRepository = productRepository;
 		this.subCategoryRepository = subCategoryRepository;
 		this.productVariantsRepository = productVariantsRepository;
 		this.userRepository = userRepository;
+		this.vectorIngestService = vectorIngestService;
 
 	}
 
@@ -124,7 +129,10 @@ public class ProductService {
 
 				log.info("Product variant {} is saved under product {}", productVariants.getVariantAttributes(),
 						productVariants.getProduct());
-				productVariantsRepository.save(productVariants);
+				ProductVariants savedVariant = productVariantsRepository.save(productVariants);
+				
+				// Trigger asynchronous vector DB ingestion for the saved variant
+				vectorIngestService.ingestProductCatalog(savedVariant);
 			}
 		}
 
@@ -136,6 +144,7 @@ public class ProductService {
 
 		return productResponse;
 	}
+
 
 	@Transactional
 	@Retryable(retryFor = { CannotAcquireLockException.class }, // Only retry if the DB is locked/deadlocked

@@ -17,9 +17,7 @@ import com.ecommerce.demo.cart.entity.Cart;
 import com.ecommerce.demo.cart.entity.CartStatus;
 import com.ecommerce.demo.cart.repository.CartRepository;
 import com.ecommerce.demo.category.entity.ProductVariants;
-import com.ecommerce.demo.config.SecurityConfig;
 import com.ecommerce.demo.exception.ResourceNotFoundException;
-
 import org.springframework.transaction.annotation.Transactional;
 
 @Service

@@ -34,3 +34,31 @@ public class ECommerceApplication {
 	}
 
 }
+
+// What we can build now (Hands-on coding, no testing or flow diagrams):
+// Since you want to write some real features instead of tracing request flows
+// or running tests, here are a few concrete, fun things we can build from
+// scratch together:
+
+// 🎟️ Coupon & Promo Code System:
+
+// What it does: Add support for promo codes (e.g., SUMMER20 for 20% off) during
+// checkout.
+// What we'll write: A new Coupon entity, a controller to validate a code, and
+// updates to the OrderService checkout logic to apply it.
+// 📦 Real-time Inventory/Stock Deductions:
+
+// What it does: When an order is placed, automatically subtract the purchased
+// quantity from the ProductVariants table. If the item goes to 0, mark it
+// out-of-stock and block checkouts for it.
+// What we'll write: Simple database transactional update code.
+// 📧 Email Notifications (Order Receipt / Welcome Email):
+
+// What it does: Automatically trigger a real confirmation email when a user
+// completes their order or registers.
+// What we'll write: Integrate Spring Mail (JavaMailSender) to send SMTP emails.
+// 👤 User Profile & Address Manager:
+
+// What it does: Let users add, update, and manage multiple shipping addresses
+// or update their profile details.
+// What we'll write: Simple profile controller endpoints and database saves.

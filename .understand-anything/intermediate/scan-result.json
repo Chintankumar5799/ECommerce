@@ -1,0 +1,1015 @@
+{
+  "scriptCompleted": true,
+  "files": [
+    {
+      "path": ".dockerignore",
+      "language": "unknown",
+      "sizeLines": 14,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "1_audit_and_bug_solutions_handbook.md",
+      "language": "markdown",
+      "sizeLines": 225,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "2_practical_engineering_scenarios_guide.md",
+      "language": "markdown",
+      "sizeLines": 153,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "3_system_architecture_and_knowledge_base.md",
+      "language": "markdown",
+      "sizeLines": 99,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "backend_bug_solution.md",
+      "language": "markdown",
+      "sizeLines": 1250,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "backend_checkpoint.md",
+      "language": "markdown",
+      "sizeLines": 649,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "backend_knowledge_base.md",
+      "language": "markdown",
+      "sizeLines": 406,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "bedrockJSON/.gitattributes",
+      "language": "unknown",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/.mvn/wrapper/maven-wrapper.properties",
+      "language": "properties",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "bedrockJSON/mvnw",
+      "language": "unknown",
+      "sizeLines": 295,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/mvnw.cmd",
+      "language": "batch",
+      "sizeLines": 189,
+      "fileCategory": "script"
+    },
+    {
+      "path": "bedrockJSON/pom.xml",
+      "language": "xml",
+      "sizeLines": 74,
+      "fileCategory": "config"
+    },
+    {
+      "path": "bedrockJSON/src/main/java/com/example/demo/BedrockJsonApplication.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/src/main/java/com/example/demo/config/BedrockConfig.java",
+      "language": "java",
+      "sizeLines": 17,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/src/main/java/com/example/demo/controller/AIController.java",
+      "language": "java",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/src/main/java/com/example/demo/service/BedrockService.java",
+      "language": "java",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "bedrockJSON/src/main/resources/application.properties",
+      "language": "properties",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "bedrockJSON/src/test/java/com/example/demo/BedrockJsonApplicationTests.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "docker-compose.yml",
+      "language": "yaml",
+      "sizeLines": 24,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "ecommerce-backend/.gitattributes",
+      "language": "unknown",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/.mvn/wrapper/maven-wrapper.properties",
+      "language": "properties",
+      "sizeLines": 3,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/Dockerfile",
+      "language": "dockerfile",
+      "sizeLines": 14,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "ecommerce-backend/mvnw",
+      "language": "unknown",
+      "sizeLines": 295,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/mvnw.cmd",
+      "language": "batch",
+      "sizeLines": 189,
+      "fileCategory": "script"
+    },
+    {
+      "path": "ecommerce-backend/pom.xml",
+      "language": "xml",
+      "sizeLines": 248,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/read.md",
+      "language": "markdown",
+      "sizeLines": 32,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "ecommerce-backend/README.md",
+      "language": "markdown",
+      "sizeLines": 1,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/aiConfig.java",
+      "language": "java",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/ChatController.java",
+      "language": "java",
+      "sizeLines": 110,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/ChatService.java",
+      "language": "java",
+      "sizeLines": 232,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/DataLoader.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/DataLoaderImpl.java",
+      "language": "java",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/DataTransformer.java",
+      "language": "java",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/DatatransformerImpl.java",
+      "language": "java",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/SimpleDateTimeTool.java",
+      "language": "java",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/TokenPrintAdvisor.java",
+      "language": "java",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ai/Tut.java",
+      "language": "java",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/controller/AdminController.java",
+      "language": "java",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/controller/AuthController.java",
+      "language": "java",
+      "sizeLines": 178,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/controller/SellerController.java",
+      "language": "java",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/AppConstants.java",
+      "language": "java",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/AuthenticationResponse.java",
+      "language": "java",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/CustomUserPrincipal.java",
+      "language": "java",
+      "sizeLines": 24,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/DashboardResponse.java",
+      "language": "java",
+      "sizeLines": 51,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/LoginRequest.java",
+      "language": "java",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/RegisterRequest.java",
+      "language": "java",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/Address.java",
+      "language": "java",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/BaseEntity.java",
+      "language": "java",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/CustomUserDetails.java",
+      "language": "java",
+      "sizeLines": 67,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/Dashboard.java",
+      "language": "java",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/Role.java",
+      "language": "java",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/User.java",
+      "language": "java",
+      "sizeLines": 210,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/entity/UserStatus.java",
+      "language": "java",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/repository/RoleRepository.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/repository/SellerRepository.java",
+      "language": "java",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/repository/TokenRepository.java",
+      "language": "java",
+      "sizeLines": 9,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/repository/UserRepository.java",
+      "language": "java",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/service/SellerService.java",
+      "language": "java",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/auth/service/UserService.java",
+      "language": "java",
+      "sizeLines": 201,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/controller/CartController.java",
+      "language": "java",
+      "sizeLines": 97,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/dto/CartResponse.java",
+      "language": "java",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/entity/Cart.java",
+      "language": "java",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/entity/CartStatus.java",
+      "language": "java",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/repository/CartRepository.java",
+      "language": "java",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/cart/service/CartService.java",
+      "language": "java",
+      "sizeLines": 174,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/controller/CategoryController.java",
+      "language": "java",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/controller/ProductController.java",
+      "language": "java",
+      "sizeLines": 158,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/controller/SubCategoryController.java",
+      "language": "java",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/CategoryMapper.java",
+      "language": "java",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/CategoryResponse.java",
+      "language": "java",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/ProductRequest.java",
+      "language": "java",
+      "sizeLines": 79,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/ProductResponse.java",
+      "language": "java",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/ProductVariantRequest.java",
+      "language": "java",
+      "sizeLines": 51,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/PurchaseResponse.java",
+      "language": "java",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/SubCategoryRequest.java",
+      "language": "java",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/dto/SubCategoryResponse.java",
+      "language": "java",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/entity/Category.java",
+      "language": "java",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/entity/Images.java",
+      "language": "java",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/entity/Product.java",
+      "language": "java",
+      "sizeLines": 195,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/entity/ProductVariants.java",
+      "language": "java",
+      "sizeLines": 118,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/entity/SubCategory.java",
+      "language": "java",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/filter/FilterService.java",
+      "language": "java",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/repository/CategoryRepository.java",
+      "language": "java",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/repository/ImagesRepository.java",
+      "language": "java",
+      "sizeLines": 12,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/repository/ProductRepository.java",
+      "language": "java",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/repository/ProductVariantsRepository.java",
+      "language": "java",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/repository/SubCategoryRepository.java",
+      "language": "java",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/service/CategoryService.java",
+      "language": "java",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/service/ProductService.java",
+      "language": "java",
+      "sizeLines": 354,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/category/service/SubCategoryService.java",
+      "language": "java",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/CacheConfig.java",
+      "language": "java",
+      "sizeLines": 14,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/ChaosController.java",
+      "language": "java",
+      "sizeLines": 50,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/CustomCacheErrorHandler.java",
+      "language": "java",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/DataSourceConfig.java",
+      "language": "java",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/JwtAuthenticationFilter.java",
+      "language": "java",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/JwtUtil.java",
+      "language": "java",
+      "sizeLines": 142,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/OAuthSuccessHandler.java",
+      "language": "java",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/PasswordConfig.java",
+      "language": "java",
+      "sizeLines": 16,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/SecurityConfig.java",
+      "language": "java",
+      "sizeLines": 188,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/SwaggerConfig.java",
+      "language": "java",
+      "sizeLines": 33,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/TraceFilter.java",
+      "language": "java",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/config/VerificationToken.java",
+      "language": "java",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/ECommerceApplication.java",
+      "language": "java",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/exception/CustomerNotFoundException.java",
+      "language": "java",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/exception/ErrorResponse.java",
+      "language": "java",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/exception/GlobalExceptionHandler.java",
+      "language": "java",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/exception/ResourceNotFoundException.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/exception/UserAlreadyExistsException.java",
+      "language": "java",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/AIConfig.java",
+      "language": "java",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/AIController.java",
+      "language": "java",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/AIService.java",
+      "language": "java",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/EmailTool.java",
+      "language": "java",
+      "sizeLines": 18,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/Priority.java",
+      "language": "java",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/Status.java",
+      "language": "java",
+      "sizeLines": 5,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/Ticket.java",
+      "language": "java",
+      "sizeLines": 156,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/TicketDatabaseTool.java",
+      "language": "java",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/TicketRepository.java",
+      "language": "java",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helpdesk/TicketService.java",
+      "language": "java",
+      "sizeLines": 61,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/helper/Helper.java",
+      "language": "java",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/controller/OrderController.java",
+      "language": "java",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/dto/OrderItemResponse.java",
+      "language": "java",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/dto/OrderResponse.java",
+      "language": "java",
+      "sizeLines": 115,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/entity/Order.java",
+      "language": "java",
+      "sizeLines": 187,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/entity/OrderItem.java",
+      "language": "java",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/entity/OrderStatus.java",
+      "language": "java",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/entity/PaymentMethod.java",
+      "language": "java",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/entity/PaymentStatus.java",
+      "language": "java",
+      "sizeLines": 8,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/repository/OrderItemRepository.java",
+      "language": "java",
+      "sizeLines": 15,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/repository/OrderRepository.java",
+      "language": "java",
+      "sizeLines": 27,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/order/service/OrderService.java",
+      "language": "java",
+      "sizeLines": 293,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/payment/config/StripeConfig.java",
+      "language": "java",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/java/com/ecommerce/demo/payment/controller/PaymentController.java",
+      "language": "java",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/application-prod.properties",
+      "language": "properties",
+      "sizeLines": 23,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/application.properties",
+      "language": "properties",
+      "sizeLines": 160,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/db/migration/V0__allschema.sql",
+      "language": "sql",
+      "sizeLines": 777,
+      "fileCategory": "data"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/db/migration/V4__add_version_to_product.sql",
+      "language": "sql",
+      "sizeLines": 1,
+      "fileCategory": "data"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/docker_commands.json",
+      "language": "json",
+      "sizeLines": 42,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/helpdesk-system.st",
+      "language": "st",
+      "sizeLines": 69,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/logback-spring.xml",
+      "language": "xml",
+      "sizeLines": 42,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/prompts/system-message.st",
+      "language": "st",
+      "sizeLines": 4,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/main/resources/prompts/user-message.st",
+      "language": "st",
+      "sizeLines": 0,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/test/java/com/ecommerce/demo/HashTest.java",
+      "language": "java",
+      "sizeLines": 13,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-backend/src/test/java/com/example/demo/ECommerceApplicationTests.java",
+      "language": "java",
+      "sizeLines": 25,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/Dockerfile",
+      "language": "dockerfile",
+      "sizeLines": 24,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "ecommerce-frontend/eslint.config.js",
+      "language": "javascript",
+      "sizeLines": 29,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/index.html",
+      "language": "html",
+      "sizeLines": 13,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "ecommerce-frontend/package.json",
+      "language": "json",
+      "sizeLines": 32,
+      "fileCategory": "config"
+    },
+    {
+      "path": "ecommerce-frontend/README.md",
+      "language": "markdown",
+      "sizeLines": 16,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "ecommerce-frontend/src/App.css",
+      "language": "css",
+      "sizeLines": 776,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "ecommerce-frontend/src/App.jsx",
+      "language": "javascript",
+      "sizeLines": 702,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/src/components/Checkout.jsx",
+      "language": "javascript",
+      "sizeLines": 186,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/src/components/SellerDashboard.jsx",
+      "language": "javascript",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/src/index.css",
+      "language": "css",
+      "sizeLines": 76,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "ecommerce-frontend/src/main.jsx",
+      "language": "javascript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/src/services/api.js",
+      "language": "javascript",
+      "sizeLines": 98,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/test_auth.cjs",
+      "language": "javascript",
+      "sizeLines": 53,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/test.js",
+      "language": "javascript",
+      "sizeLines": 43,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/testscript.cjs",
+      "language": "javascript",
+      "sizeLines": 38,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ecommerce-frontend/vite.config.js",
+      "language": "javascript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "Jenkinsfile",
+      "language": "jenkinsfile",
+      "sizeLines": 70,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "practical_advanced_scenarios.md",
+      "language": "markdown",
+      "sizeLines": 45,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "practical_db_scenarios.md",
+      "language": "markdown",
+      "sizeLines": 172,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "production_readiness_audit.md",
+      "language": "markdown",
+      "sizeLines": 712,
+      "fileCategory": "docs"
+    }
+  ],
+  "totalFiles": 163,
+  "filteredByIgnore": 0,
+  "estimatedComplexity": "large",
+  "stats": {
+    "filesScanned": 163,
+    "byCategory": {
+      "infra": 5,
+      "docs": 12,
+      "code": 129,
+      "config": 10,
+      "script": 2,
+      "data": 2,
+      "markup": 3
+    },
+    "byLanguage": {
+      "unknown": 5,
+      "markdown": 12,
+      "properties": 5,
+      "batch": 2,
+      "xml": 3,
+      "java": 112,
+      "yaml": 1,
+      "dockerfile": 2,
+      "sql": 2,
+      "json": 2,
+      "st": 3,
+      "javascript": 10,
+      "html": 1,
+      "css": 2,
+      "jenkinsfile": 1
+    }
+  }
+}

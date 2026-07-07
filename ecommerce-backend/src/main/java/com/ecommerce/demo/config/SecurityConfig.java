@@ -92,6 +92,7 @@ public class SecurityConfig {
                                                                 "/api/auth/v2/oauth-success",
                                                                 "/api/auth/v1/refresh", "/api/auth/v1/sellerRegister",
                                                                 "/api/order/v1/slow-report",
+                                                                "/api/AI/helpdesk",
                                                                 "/api/chaos/**",
                                                                 "/api/AI/**", "/actuator/health",
                                                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")

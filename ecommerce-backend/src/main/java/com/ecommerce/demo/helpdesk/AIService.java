@@ -1,9 +1,14 @@
 package com.ecommerce.demo.helpdesk;
 
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 // import org.springframework.retry.annotation.CircuitBreaker;
@@ -38,7 +43,8 @@ public class AIService {
         return this.chatClient
                 .prompt()
                 // .system("Summarize the response within 200 words")
-                .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID,
+                        conversationId))
 
                 .tools(ticketDatabaseTool, emailTool)
                 .system(systemPromptResource)
@@ -66,4 +72,42 @@ public class AIService {
                 .stream()
                 .content();
     }
+
+    public RecommendationPrescription getGeneralRecommendation(String userQuery) {
+
+        // 1. Initialize the BeanOutputConverter for our new dynamic DTO
+        BeanOutputConverter<RecommendationPrescription> converter = new BeanOutputConverter<>(
+                RecommendationPrescription.class);
+
+        System.out.println("Inside AI called 1");
+        // 2. Extract the dynamically generated JSON Schema instructions
+        String formatInstructions = converter.getFormat();
+        System.out.println("Inside AI called 2");
+        // 3. Create a universal prompt that handles ANY product category
+        String systemPrompt = """
+                You are an expert E-commerce Shopping Assistant. Analyze the user's query and provide a recommendation.
+                Determine the product category (e.g., Electronics, Apparel, Furniture).
+                Extract necessary technical calculations (e.g., room size to AC tonnage, or body type to fit).
+                Generate a list of search keywords.
+                Generate a dynamic key-value map of search criteria based on the category (e.g., "tonnage": "1.5" or "color": "Blue", "fit": "Slim").
+
+                User Query: {userQuery}
+
+                {formatInstructions}
+                """;
+        // 4. Bind the variables to the Prompt Template
+        PromptTemplate template = new PromptTemplate(systemPrompt);
+        Prompt prompt = template.create(Map.of(
+                "userQuery", userQuery,
+                "formatInstructions", formatInstructions));
+
+        System.out.println("Inside AI called 3");
+        // 5. Call the LLM
+        String rawJsonResponse = chatClient.prompt(prompt)
+                .call()
+                .content();
+        // 6. Convert the raw JSON string into the Java Object
+        return converter.convert(rawJsonResponse);
+    }
+
 }

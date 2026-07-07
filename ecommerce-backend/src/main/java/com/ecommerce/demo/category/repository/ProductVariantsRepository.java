@@ -24,7 +24,7 @@ public interface ProductVariantsRepository extends JpaRepository<ProductVariants
 
 	@Modifying
 	@Transactional
-	@Query("UPDATE ProductVariants v SET v.quantity = v.quantity - :qty WHERE v.id = :variantId AND v.quantity >= :qty")
+	@Query("UPDATE ProductVariants v SET v.quantity = v.quantity - :qty WHERE v.id = :variantId AND v.quantity >= :qty") 
 	int decreaseStock(@Param("variantId") Long variantId, @Param("qty") Long qty);
 
 	@Query("SELECT v FROM ProductVariants v WHERE v.product.id = :productId")

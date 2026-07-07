@@ -26,21 +26,13 @@ public class AIConfig {
 	// }
 
 	@Bean
-	public ChatClient chatClient(ChatClient.Builder builder, JdbcChatMemoryRepository jdbcChatMemoryRepository) {
-		// ChatMemory chatMemory) {
-
-		log.info("Inside chatClient method");
-		var chatMemory = MessageWindowChatMemory.builder()
-				.chatMemoryRepository(jdbcChatMemoryRepository)
-				.maxMessages(15)
-				.build();
-
-		log.info("JDBC Repo is set for Chat history");
+	public ChatClient chatClient(ChatClient.Builder builder, ChatMemory chatMemory) {
+		log.info("Inside chatClient method using InMemory ChatMemory");
 
 		return builder
 				.defaultSystem("Summarize the response within 400 words.")
-				.defaultAdvisors(new SimpleLoggerAdvisor(), MessageChatMemoryAdvisor.builder(chatMemory).build())
+				.defaultAdvisors(new SecurityGuardAdvisor(), new SimpleLoggerAdvisor(),
+						MessageChatMemoryAdvisor.builder(chatMemory).build())
 				.build();
-
 	}
 }
