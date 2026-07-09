@@ -266,21 +266,63 @@ The user inputs their styling details (e.g. Skin Tone, Body Type, Occasion). The
   * [x] Write a custom `SecurityGuardAdvisor` extending Spring AI's Advisor chain to inspect query strings.
   * [x] Implement keyword and classification validation steps to block prompt injections.
 
-#### **Step 4: Semantic Caching using Redis**
+#### **Step 4: Semantic Caching using Redis [COMPLETED]**
 * **Goal:** Reduce LLM token costs and lower average query latency from 3 seconds to 10 milliseconds.
 * **Tasks:**
-  * Configure Redis to store hashed combinations of inputs (e.g., `WarmSpring_Athletic_Casual`).
-  * If a match is found in the cache, bypass the LLM and return the cached style advice instantly.
+  * [x] Configure Redis to store hashed combinations of inputs (e.g., `WarmSpring_Athletic_Casual`).
+  * [x] If a match is found in the cache, bypass the LLM and return the cached style advice instantly.
 
-#### **Step 5: Metadata-Filtered Retrieval & Re-ranking**
+#### **Step 5: Metadata-Filtered Retrieval & Re-ranking [COMPLETED]**
 * **Goal:** Ensure recommended clothes exist in the active catalog and match the stylist's advice.
 * **Tasks:**
-  * Generate a dynamic metadata `Filter.Expression` (e.g. `color IN ('Navy', 'Black') AND category == 'Apparel'`) using the LLM's structured JSON output.
-  * Inject this filter expression into the `SearchRequest` passed to the `MariaDBVectorStore` retriever.
-  * Implement a post-retrieval re-ranking method in Java that prioritizes items with higher stock volumes.
+  * [x] Generate a dynamic metadata `Filter.Expression` (e.g. `color IN ('Navy', 'Black') AND category == 'Apparel'`) using the LLM's structured JSON output.
+  * [x] Inject this filter expression into the `SearchRequest` passed to the `MariaDBVectorStore` retriever.
+  * [x] Implement a post-retrieval re-ranking method in Java that prioritizes items with higher stock volumes.
 
 #### **Step 6: Coupon Agent Tooling**
 * **Goal:** Enable the agent to dynamically provide discount incentives.
 * **Tasks:**
-  * Register a `CouponTool` class with `@Tool` annotations, allowing the LLM to search for active codes matching the recommended categories.
-  * If coupons are found, append them to the final response dynamically.
+  * [ ] Register a `CouponTool` class with `@Tool` annotations, allowing the LLM to search for active codes matching the recommended categories.
+  * [ ] If coupons are found, append them to the final response dynamically.
+
+#### **Step 7: Text-Based Styling Recommendations (Face Shape & Body Preferences)**
+* **Goal:** Implement text-based personalization matching face shape for eyewear (sunglasses) and body shape/preferences for clothes, before migrating to vision/photo inputs.
+* **Tasks:**
+  * [ ] Update the Vector DB ingestion in `ProductVectorIngestService.java` to extract and index new attributes (e.g. `faceShape` for eyewear, `bodyType` or `fitPreference` for apparel).
+  * [ ] Define styling rules (e.g. mapping "Round" face shape to "Rectangular/Square" frames) and teach these rules to the LLM system prompt in `AIService.java`.
+  * [ ] Update the query processing logic to capture user text statements about their body shape (e.g. "athletic", "slim") or face shape (e.g. "oval", "square") and dynamically apply these as metadata filters during vector retrieval.
+
+#### **Step 8: Vision AI Integration (Image Uploads & Photo-based Virtual Try-on)**
+* **Goal:** Upgrade the recommendation engine to support image inputs, allowing users to upload a selfie for face shape detection and virtual garments overlays.
+* **Tasks:**
+  * [ ] Add a file upload API endpoint in `AIController.java` to receive user selfie photos.
+  * [ ] Integrate a face shape analyzer (using Google MediaPipe Face Mesh or a lightweight CNN model) to analyze facial proportions and automatically detect the user's face shape (Oval, Round, Square, Heart).
+  * [ ] Integrate a Virtual Try-on (VTON) pipeline using a generative diffusion model API (e.g. Stable Diffusion Inpainting / TryOnDiff) that takes the user's photo and the target product image, masks the relevant body area, and overlays the garment/eyewear.
+
+#### **Step 9: Event-Driven Vector Synchronization (High Write Load Scaling)**
+* **Goal:** Decouple transactional Postgres operations from Vector Store indexing so that catalog updates do not block the thread pool under peak write loads (10,000+ products).
+* **Tasks:**
+  * [ ] Replace synchronous vector writes in `ProductService.java` with an asynchronous event publisher (`ApplicationEventPublisher` or a message queue like RabbitMQ/Kafka).
+  * [ ] Write an event listener class (`ProductEventListener.java`) that receives catalog update events and runs the embedding/vector ingestion asynchronously in a background thread pool.
+
+#### **Step 10: Hybrid Search Pipeline (Lexical + Semantic Matching)**
+* **Goal:** Combine vector search (for semantic meaning) with classic lexical search (for exact matches like SKU codes, brand names, and model numbers) to ensure search precision.
+* **Tasks:**
+  * [ ] Integrate a lexical search index (Elasticsearch, OpenSearch, or a Hibernate Search/Lucene index) alongside the MariaDB Vector Store.
+  * [ ] Implement a hybrid query processor that executes both search paths concurrently.
+  * [ ] Write a reciprocal rank fusion (RRF) algorithm to combine and score the results from both indexes before returning recommendations.
+
+#### **Step 11: Production-Grade LLMOps, Sanitization & Observability**
+* **Goal:** Secure the endpoint from prompt injection, protect user PII, and monitor LLM costs under high production traffic (100k+ users).
+* **Tasks:**
+  * [ ] Implement an input sanitizer filter in the `AIService` advisor chain to detect jailbreaks and block malicious inputs.
+  * [ ] Add PII masking logic (using regex or NER) to anonymize user data (e.g. email, phone numbers) before sending prompts to external LLMs.
+  * [ ] Configure OpenTelemetry semantic conventions for GenAI or integrate **Langfuse** to trace prompt execution, monitor token usage, and track LLM API expenses.
+
+#### **Step 12: Flipkart-Scale Dynamic Schema RAG & Synonym Mapping (Enterprise Scaling)**
+* **Goal:** Scale the category search from hardcoded prompts to support 10,000+ dynamic categories and dynamic attributes without exceeding token limits.
+* **Tasks:**
+  * [ ] Design a schema catalog database in Postgres storing categories, subcategories, and their allowed metadata keys (e.g., star-rating, star-count, material, battery-capacity).
+  * [ ] Implement a pre-retrieval schema RAG step that queries the schema catalog database based on the user's query to find the top matching categories.
+  * [ ] Dynamically inject the retrieved matching category schemas into the LLM system prompt context rather than hardcoding them, keeping prompts lightweight.
+  * [ ] Implement a Synonym Mapping table in the database to resolve user slang and map search criteria queries (e.g. mapping "Apparel" to "Fashion" or "Mobile" to "Electronics") automatically.

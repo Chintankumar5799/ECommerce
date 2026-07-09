@@ -35,6 +35,10 @@ public class ECommerceApplication {
 
 }
 
+// {"email":"Test@mail.com",
+// "password":"Test@mail1234"
+// }
+
 // What we can build now (Hands-on coding, no testing or flow diagrams):
 // Since you want to write some real features instead of tracing request flows
 // or running tests, here are a few concrete, fun things we can build from

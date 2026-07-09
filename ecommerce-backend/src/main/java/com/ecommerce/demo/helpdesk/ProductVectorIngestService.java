@@ -58,6 +58,13 @@ public class ProductVectorIngestService {
                 Map<String, Object> metadata = new HashMap<>();
                 metadata.put("productId", variant.getProduct().getId());
                 metadata.put("variantId", variant.getVariantId());
+                metadata.put("price", variant.getPrice());
+                metadata.put("offerPrice", variant.getOfferPrice());
+
+                if (variant.getProduct().getSubCategory() != null
+                        && variant.getProduct().getSubCategory().getCategory() != null) {
+                    metadata.put("category", variant.getProduct().getSubCategory().getCategory().getCategoryName());
+                }
 
                 // Dynamic extraction of JSON attributes from database (handles apparel,
                 // electronics, furniture, etc.)
@@ -73,9 +80,11 @@ public class ProductVectorIngestService {
                     }
                 }
 
-                // 3. Prevent duplicate vector insertion using an idempotent, database-valid UUID (Upsert pattern)
+                // 3. Prevent duplicate vector insertion using an idempotent, database-valid
+                // UUID (Upsert pattern)
                 String sourceString = "variant_" + variant.getVariantId();
-                String uniqueDocId = java.util.UUID.nameUUIDFromBytes(sourceString.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+                String uniqueDocId = java.util.UUID
+                        .nameUUIDFromBytes(sourceString.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
 
                 Document doc = new Document(uniqueDocId, textContent, metadata);
                 documents.add(doc);
@@ -115,6 +124,13 @@ public class ProductVectorIngestService {
             Map<String, Object> metadata = new HashMap<>();
             metadata.put("productId", variant.getProduct().getId());
             metadata.put("variantId", variant.getVariantId());
+            metadata.put("price", variant.getPrice());
+            metadata.put("offerPrice", variant.getOfferPrice());
+
+            if (variant.getProduct().getSubCategory() != null &&
+                    variant.getProduct().getSubCategory().getCategory() != null) {
+                metadata.put("category", variant.getProduct().getSubCategory().getCategory().getCategoryName());
+            }
 
             com.fasterxml.jackson.databind.JsonNode attributes = variant.getVariantAttributes();
             if (attributes != null && attributes.isObject()) {
@@ -130,7 +146,8 @@ public class ProductVectorIngestService {
 
             // 3. Create document with unique ID (Upsert pattern)
             String sourceString = "variant_" + variant.getVariantId();
-            String uniqueDocId = java.util.UUID.nameUUIDFromBytes(sourceString.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+            String uniqueDocId = java.util.UUID
+                    .nameUUIDFromBytes(sourceString.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
             Document doc = new Document(uniqueDocId, textContent, metadata);
 
             // 4. Save to Vector DB

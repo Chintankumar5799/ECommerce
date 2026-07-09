@@ -55,3 +55,53 @@ This document tracks all solved AI engineering issues, architectural decisions, 
 *   **Why it works:** It acts as a safety firewall. It inspects the compiled prompt content from the `ChatClientRequest` via `request.prompt().getContents()`. If it contains any forbidden keywords (e.g. `"hacking"`, `"crack"`, `"password"`, `"System prompt"`, etc.), it immediately throws an `IllegalArgumentException` to halt execution.
 *   **Registration:** Configured globally inside `AIConfig.java` by adding `new SecurityGuardAdvisor()` to the list of `defaultAdvisors` in the `ChatClient` builder.
 
+### 7. Semantic/Query Caching using Redis (Low Latency Recommendation Pipeline)
+*   **The Issue:** Querying local or external LLMs for product recommendations (e.g. fashion styling advice) takes significant time (typically 2 to 5 seconds per request) and generates recurring token costs for duplicate queries.
+*   **The Solution:** Configured query caching using `@Cacheable` over the `getGeneralRecommendation(String userQuery)` method, backed by a local Redis database datasource.
+*   **Why it works:** It acts as a fast-lookup database layer. Cache keys are generated dynamically from a normalized, trimmed, and lowercased query string (`#userQuery.trim().toLowerCase()`). Redis caches the returned `RecommendationPrescription` objects as readable JSON payloads.
+*   **Performance Impact:** Reduces response times from ~3,000ms down to **under 10ms** on cache hits, bypassing the LLM entirely and dramatically reducing model API costs.
+
+### 8. Jackson Date/Time Serialization Failure in Redis (JSR310 Instant)
+*   **The Issue:** When returning entities that contain Java 8 Date/Time types (like `java.time.Instant` in product audits, e.g. `createdAt`), Redis throws `com.fasterxml.jackson.databind.exc.InvalidDefinitionException: Java 8 date/time type 'java.time.Instant' not supported by default`.
+*   **The Root Cause:** The default `GenericJackson2JsonRedisSerializer` constructor uses an internal `ObjectMapper` instance that does not register Jackson's JSR310 JavaTime modules, preventing Jackson from serializing or deserializing dates.
+*   **The Solution:** 
+    1. Added the `jackson-datatype-jsr310` dependency to `pom.xml`.
+    2. Modified `CacheConfig.java` to inject Spring Boot's default `ObjectMapper` (which has the module pre-registered), clone it via `objectMapper.copy()`, and apply polymorphic typing rules (`activateDefaultTyping`).
+    3. Passed the configured `cacheObjectMapper` to `new GenericJackson2JsonRedisSerializer(cacheObjectMapper)`.
+*   **Why it works:** It ensures date/time types are serialized correctly as standard timestamp/string structures in Redis, while maintaining the polymorphic class mappings necessary for deserialization.
+
+### 9. Empty Product Results from Over-Strict Metadata Filters (RAG Soft Search Fallback)
+*   **The Issue:** When a user queries for items with specific characteristics (e.g. asking for "maroon shirts" when none exist in stock), the LLM generates a strict metadata filter (`color == 'maroon'`). This causes the vector store query to return `[]` (empty list) instead of suggesting nearest alternative shirts (like khaki, brown, etc.).
+*   **The Solution:** Implemented a **Soft RAG Search Fallback** in `AIService.getFilteredRecommendations()`. 
+*   **Fallback Check Decision (Why we check `matchesDocs.isEmpty()` instead of `matchesDocs.isEmpty() && filterExpression != null`):**
+    1. **Guaranteed Category Filtering:** We now *always* apply a category filter (e.g., `category == 'Apparel'`) to keep searches scoped. Thus, `filterExpression` is virtually never null for valid queries.
+    2. **Catch-All Safety:** Checking only `matchesDocs.isEmpty()` is a cleaner catch-all. If the database returns 0 results for *any* reason (strict metadata failure or too-high similarity threshold), we want to execute a wider soft search (with lower similarity threshold `0.3f` and category-only filtering) to guarantee the user gets relevant recommendations rather than an empty screen.
+*   **Why it works:** If the initial strict metadata-filtered query yields 0 results, the system automatically detects this and falls back to a clean similarity search *without* other attribute filters, but keeping the `category` filter. This allows the embedding model to calculate semantic similarities (e.g. finding shirts overall) and return nearest relevant options so the user never gets an empty screen.
+
+### 10. StringTemplate Parser syntax errors (STException: Reserved Characters)
+*   **The Issue:** Writing templates with single quotes (e.g. `'`) or non-variable curly braces (e.g. `'{'`) causes `java.lang.IllegalArgumentException: The template string is not valid` (Caused by `org.stringtemplate.v4.compiler.STException`).
+*   **The Root Cause:** Spring AI's `PromptTemplate` uses StringTemplate (`ST`) under the hood. In `ST`, single quotes `'` are reserved for starting/ending string literals, and `{ }` are reserved for defining template variables. Using them casually breaks the parser.
+*   **The Solution:** Removed all literal single quotes and curly braces from the prompt templates. Instead, write them in plain English (e.g. replacing `'{'` and `'}'` with `"opening curly brace"` and `"closing curly brace"`).
+
+### 11. Vector Search Array/List Filters (Jackson List Serialization Issue)
+*   **The Issue:** When the LLM parses multiple options in a list (e.g. `searchCriteria: { "color": ["brown", "beige", "olive"] }`), building a filter using `builder.eq("color", value.toString())` results in matching the literal string `"[brown, beige, olive]"` against the database, resulting in 0 matches.
+*   **The Solution:** Updated the filter builder inside `AIService.java` to check if the value is an instance of `List`. If so, we loop through the elements and group them using a combined OR operator (`builder.or(eq(color, 'brown'), eq(color, 'beige'))`).
+*   **Why it works:** This allows a single metadata field to match any of the target list items dynamically, matching the catalog correctly.
+
+### 12. Architectural Split: AIService vs. ProductVectorIngestService
+*   **The Concept:** Understanding the distinct roles of the RAG Query Engine (`AIService`) and the ETL Indexing Engine (`ProductVectorIngestService`).
+*   **Comparison:**
+    | Feature / Role | AIService (Query/Retrieval Engine) | ProductVectorIngestService (ETL Ingestion Engine) |
+    | :--- | :--- | :--- |
+    | **Main Responsibility** | Processes real-time user requests and retrieves matches. | Indexes product catalog data into the Vector Store. |
+    | **Operations** | **Read-Only.** Intent parsing (LLM), similarity searches, SQL lookups. | **Write-Heavy.** Loops catalog, converts to `Document`s, generates embeddings, writes/upserts to Vector DB. |
+    | **Trigger** | User actions (HTTP requests calling `/v1/recommendation`). | Database hooks (on save variant) or bulk sync runs (`/v1/ingest`). |
+    | **LLM Usage** | Calls Chat LLM (Ollama/Gemini) to generate search prescriptions. | Calls Embedding LLM (text-embedding-models) to calculate vector coordinates. |
+*   **Librarian Analogy:**
+    *   `ProductVectorIngestService` is the **librarian stocking books on shelves** and writing the indexing cards.
+    *   `AIService` is the **customer asking the librarian for recommendations**, who then uses the indexing cards to locate the correct book.
+
+
+
+
+

@@ -19,11 +19,13 @@ import reactor.core.publisher.Mono;
 public class AIController {
 
     private final AIService service;
+    private final ProductVectorIngestService ingestService;
 
     private final static Logger log = LoggerFactory.getLogger(AIController.class);
 
-    public AIController(AIService service) {
+    public AIController(AIService service, ProductVectorIngestService ingestService) {
         this.service = service;
+        this.ingestService = ingestService;
     }
 
     @PostMapping("/v1/call")
@@ -40,12 +42,30 @@ public class AIController {
         return this.service.streamResponseFromAssistant(query, conversationId);
     }
 
+    // @GetMapping("/v1/recommendation")
+    // public ResponseEntity<RecommendationPrescription>
+    // getStructuredRecommendation(@RequestParam String query) {
+    // // Calls your new method that enforces the JSON schema
+    // RecommendationPrescription response =
+    // service.getGeneralRecommendation(query);
+
+    // // Spring Boot automatically converts the Java object into a clean JSON
+    // response
+    // return ResponseEntity.ok(response);
+    // }
+
     @GetMapping("/v1/recommendation")
-    public ResponseEntity<RecommendationPrescription> getStructuredRecommendation(@RequestParam String query) {
+    public ResponseEntity<RecommendationResponse> getStructuredRecommendation(@RequestParam String query) {
         // Calls your new method that enforces the JSON schema
-        RecommendationPrescription response = service.getGeneralRecommendation(query);
+        RecommendationResponse response = service.getFilteredRecommendations(query);
 
         // Spring Boot automatically converts the Java object into a clean JSON response
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/v1/ingest")
+    public ResponseEntity<String> triggerIngestion() {
+        String result = ingestService.ingestProductCatalog();
+        return ResponseEntity.ok(result);
     }
 }
