@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -32,7 +33,6 @@ import com.ecommerce.demo.category.entity.SubCategory;
 import com.ecommerce.demo.category.repository.ProductRepository;
 import com.ecommerce.demo.category.repository.ProductVariantsRepository;
 import com.ecommerce.demo.category.repository.SubCategoryRepository;
-import com.ecommerce.demo.helpdesk.ProductVectorIngestService;
 import com.ecommerce.demo.category.controller.ProductController;
 import com.ecommerce.demo.category.dto.ProductRequest;
 import com.ecommerce.demo.category.dto.ProductResponse;
@@ -42,6 +42,8 @@ import com.ecommerce.demo.category.dto.PurchaseResponse;
 import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ecommerce.demo.agent.search.ProductVectorIngestService;
+import com.ecommerce.demo.agent.search.ProductVectorSyncEvent;
 import com.ecommerce.demo.auth.entity.User;
 import com.ecommerce.demo.auth.repository.UserRepository;
 //import org.springframework.data.jpa.domain.Specification;
@@ -54,17 +56,20 @@ public class ProductService {
 	private final ProductVariantsRepository productVariantsRepository;
 	private final UserRepository userRepository;
 	private final ProductVectorIngestService vectorIngestService;
+	// Inject event publisher
+	private final ApplicationEventPublisher eventPublisher;
 
 	private final static Logger log = LoggerFactory.getLogger(ProductService.class);
 
 	public ProductService(ProductRepository productRepository, SubCategoryRepository subCategoryRepository,
 			ProductVariantsRepository productVariantsRepository, UserRepository userRepository,
-			ProductVectorIngestService vectorIngestService) {
+			ProductVectorIngestService vectorIngestService, ApplicationEventPublisher eventPublisher) {
 		this.productRepository = productRepository;
 		this.subCategoryRepository = subCategoryRepository;
 		this.productVariantsRepository = productVariantsRepository;
 		this.userRepository = userRepository;
 		this.vectorIngestService = vectorIngestService;
+		this.eventPublisher = eventPublisher;
 
 	}
 
@@ -130,9 +135,9 @@ public class ProductService {
 				log.info("Product variant {} is saved under product {}", productVariants.getVariantAttributes(),
 						productVariants.getProduct());
 				ProductVariants savedVariant = productVariantsRepository.save(productVariants);
-				
-				// Trigger asynchronous vector DB ingestion for the saved variant
-				vectorIngestService.ingestProductCatalog(savedVariant);
+
+				// 🚨 YELL TO THE SYSTEM THAT A PRODUCT CHANGED!
+				eventPublisher.publishEvent(new ProductVectorSyncEvent(this, savedVariant));
 			}
 		}
 
@@ -144,7 +149,6 @@ public class ProductService {
 
 		return productResponse;
 	}
-
 
 	@Transactional
 	@Retryable(retryFor = { CannotAcquireLockException.class }, // Only retry if the DB is locked/deadlocked
@@ -359,5 +363,4 @@ public class ProductService {
 		log.info("Removing product with product id {}", productId);
 		return "Product is removed";
 	}
-
 }

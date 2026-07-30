@@ -1,4 +1,4 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.reasoning;
 
 import java.util.List;
 import java.util.Map;
@@ -8,6 +8,8 @@ public class RecommendationPrescription {
     private String productCategory;
     private String technicalCalculations;
     private String reasoning;
+    private String subCategory;
+
     // Changed to Object so the LLM can safely return nested JSON like {"roomSize":
     // {"length": 10}}
     private Map<String, Object> searchCriteria;
@@ -52,4 +54,13 @@ public class RecommendationPrescription {
     public void setSearchKeywords(List<String> searchKeywords) {
         this.searchKeywords = searchKeywords;
     }
+
+    public String getSubCategory() {
+        return subCategory;
+    }
+
+    public void setSubCategory(String subCategory) {
+        this.subCategory = subCategory;
+    }
+
 }

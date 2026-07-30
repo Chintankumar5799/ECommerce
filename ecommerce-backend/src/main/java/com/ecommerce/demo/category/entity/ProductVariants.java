@@ -1,5 +1,8 @@
 package com.ecommerce.demo.category.entity;
 
+import java.util.Iterator;
+import java.util.Map;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
@@ -7,6 +10,8 @@ import org.hibernate.type.SqlTypes;
 
 import com.ecommerce.demo.auth.entity.BaseEntity;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +20,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
@@ -113,6 +120,39 @@ public class ProductVariants extends BaseEntity {
 
 	public void setVariantAttributes(JsonNode variantAttributes) {
 		this.variantAttributes = variantAttributes;
+	}
+
+	@PrePersist
+	@PreUpdate
+	public void standardizeJsonMetadata() {
+		if (this.variantAttributes != null && this.variantAttributes.isObject()) {
+			ObjectMapper mapper = new ObjectMapper();
+
+			ObjectNode standardizedNode = mapper.createObjectNode();
+
+			Iterator<Map.Entry<String, JsonNode>> fields = this.variantAttributes.fields();
+
+			while (fields.hasNext()) {
+				Map.Entry<String, JsonNode> field = fields.next();
+
+				// Lowercase the key(e.g. "Shape"->"shape")
+				String cleanKey = field.getKey().toLowerCase().trim();
+
+				// If the value is a String, lowercase the value (e.g. "Rectangle","rectangle")
+				if (field.getValue().isTextual()) {
+					standardizedNode.put(cleanKey, field.getValue().asText().toLowerCase().trim());
+
+				} else {
+					// Otherwise keep numbers/booleans as-is
+
+					standardizedNode.set(cleanKey, field.getValue());
+				}
+			}
+
+			// Replace the dirty JSON with the clean JSON before saving to Postgres!
+			this.variantAttributes = standardizedNode;
+
+		}
 	}
 
 }

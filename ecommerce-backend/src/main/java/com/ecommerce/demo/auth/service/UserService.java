@@ -5,6 +5,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.Hibernate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.stereotype.Service;
 
 import com.ecommerce.demo.auth.controller.AdminController;
+import com.ecommerce.demo.auth.dto.AppConstants;
 import com.ecommerce.demo.auth.dto.RegisterRequest;
 import com.ecommerce.demo.auth.entity.Address;
 import com.ecommerce.demo.auth.entity.Role;
@@ -29,6 +31,8 @@ import com.ecommerce.demo.auth.repository.TokenRepository;
 import com.ecommerce.demo.auth.repository.UserRepository;
 import com.ecommerce.demo.config.VerificationToken;
 import com.ecommerce.demo.exception.UserAlreadyExistsException;
+
+import jakarta.transaction.Transactional;
 
 //import org.springframework.security.core.userdetails.User;
 
@@ -75,7 +79,7 @@ public class UserService implements UserDetailsService {
 		user.setMobileNumber(request.getMobileNumber());
 		user.setPassword(passwordEncoder.encode(request.getPassword()));
 		user.setEnabled(true);
-		if ("SELLER`".equals(roleName)) {
+		if (AppConstants.ROLE_SELLER.equals(roleName)) {
 			user.setStatus(UserStatus.PENDING);
 		} else {
 			user.setStatus(UserStatus.APPROVED); // Buyers can shop instantly
@@ -155,10 +159,10 @@ public class UserService implements UserDetailsService {
 		User user = (User) userRepository.findByEmail(email);
 		log.info("Inside processOauth user" + user);
 		if (user == null) {
-			Role customerRole = roleRepository.findByRoleName("BUYER");
+			Role customerRole = roleRepository.findByRoleName(AppConstants.ROLE_BUYER);
 			if (customerRole == null) {
 				customerRole = new Role();
-				customerRole.setRoleName("BUYER");
+				customerRole.setRoleName(AppConstants.ROLE_BUYER);
 				roleRepository.save(customerRole);
 			}
 
@@ -197,5 +201,38 @@ public class UserService implements UserDetailsService {
 		log.info("Fetching user by email: {}", email);
 		return userRepository.findByEmail(email);
 	}
+
+	@Transactional
+	public User processOAuthPostLoginAndReturnUser(String email) {
+		User user = userRepository.findByEmail(email);
+		if (user == null) {
+			// ... create new user ...
+			Role customerRole = roleRepository.findByRoleName(AppConstants.ROLE_BUYER);
+			if (customerRole == null) {
+				customerRole = new Role();
+				customerRole.setRoleName(AppConstants.ROLE_BUYER);
+				roleRepository.save(customerRole);
+			}
+			user = new User();
+			user.setEmail(email);
+			user.setMobileNumber(java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 15));
+			user.setPassword(passwordEncoder.encode("OAUTH_USER_" + java.util.UUID.randomUUID().toString()));
+			user.setEnabled(true);
+			user.getRoles().add(customerRole);
+			log.info("Inside processOauth adding new user: {}", user);
+			// Force load lazy-loaded
+			user = userRepository.save(user);
+		}
+		Hibernate.initialize(user.getRoles());
+		return user; // Return User entity directly
+	}
+	// @Transactional
+	// public User loadUserEntity(String email) {
+	// User user = userRepository.findByEmail(email);
+	// if (user == null)
+	// throw new UsernameNotFoundException("User not found");
+	// Hibernate.initialize(user.getRoles());
+	// return user; // Return the FULL entity
+	// }
 
 }

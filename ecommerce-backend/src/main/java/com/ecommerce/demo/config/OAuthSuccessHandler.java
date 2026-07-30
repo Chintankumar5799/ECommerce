@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.http.HttpSession;
 
+import com.ecommerce.demo.auth.entity.Role;
 import com.ecommerce.demo.auth.entity.User;
 import com.ecommerce.demo.auth.repository.UserRepository;
 import com.ecommerce.demo.auth.service.UserService;
@@ -49,17 +50,23 @@ public class OAuthSuccessHandler implements AuthenticationSuccessHandler {
 		log.info("After login using OAuth");
 		Object principal = authentication.getPrincipal();
 
-		UserDetails userDetails;
-
 		OAuth2User oauthUser = (OAuth2User) principal;
 		String email = oauthUser.getAttribute("email");
-		userDetails = userService.processOAuthPostLogin(email);
+		User user = userService.processOAuthPostLoginAndReturnUser(email);
 
-		User user = userRepository.findByEmail(email);
 		Long userId = user.getId();
 
-		String accessToken = jwtUtil.generateToken(userDetails,userId);
-		String refreshToken = jwtUtil.generateRefreshToken(userDetails,userId);
+		String[] rolesArray = user.getRoles().stream().map(Role::getRoleName).toArray(String[]::new);
+
+		UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
+				.username(user.getEmail())
+				.password(user.getPassword())
+				.disabled(!user.isEnabled())
+				.roles(rolesArray)
+				.build();
+
+		String accessToken = jwtUtil.generateToken(userDetails, userId);
+		String refreshToken = jwtUtil.generateRefreshToken(userDetails, userId);
 
 		// Clears the session immediately... (rest same)
 		SecurityContextHolder.clearContext();

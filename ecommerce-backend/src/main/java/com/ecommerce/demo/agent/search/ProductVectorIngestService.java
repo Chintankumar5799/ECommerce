@@ -1,4 +1,4 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.search;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,10 +49,13 @@ public class ProductVectorIngestService {
 
                 // 1. Prepare raw text content for LLM embedding calculations
                 String textContent = String.format(
-                        "Product: %s, Price: $%d, Offer Price: $%d, Attributes: %s",
+                        "Product: %s, Price: $%d, Offer Price: $%d, Global Spec: %s, Variant Specs: %s",
                         variant.getProduct().getProductName(),
                         variant.getPrice(),
                         variant.getOfferPrice(),
+                        variant.getProduct().getJsonAttributes() != null
+                                ? variant.getProduct().getJsonAttributes().toString()
+                                : "{}",
                         variant.getVariantAttributes() != null ? variant.getVariantAttributes().toString() : "{}");
 
                 // 2. Build metadata map dynamically for any product categories
@@ -61,21 +65,38 @@ public class ProductVectorIngestService {
                 metadata.put("price", variant.getPrice());
                 metadata.put("offerPrice", variant.getOfferPrice());
 
-                if (variant.getProduct().getSubCategory() != null
-                        && variant.getProduct().getSubCategory().getCategory() != null) {
-                    metadata.put("category", variant.getProduct().getSubCategory().getCategory().getCategoryName());
+                if (variant.getProduct().getSubCategory() != null) {
+                    metadata.put("subCategory", variant.getProduct().getSubCategory().getSubCategoryName());
+                    if (variant.getProduct().getSubCategory().getCategory() != null) {
+                        metadata.put("category", variant.getProduct().getSubCategory().getCategory().getCategoryName());
+                    }
                 }
 
                 // Dynamic extraction of JSON attributes from database (handles apparel,
                 // electronics, furniture, etc.)
-                com.fasterxml.jackson.databind.JsonNode attributes = variant.getVariantAttributes();
-                if (attributes != null && attributes.isObject()) {
-                    java.util.Iterator<java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> fields = attributes
+                // 2a. Extract Variant-Specific Attributes (Colors, sizes, firPreference)
+                com.fasterxml.jackson.databind.JsonNode vAttributes = variant.getVariantAttributes();
+                if (vAttributes != null && vAttributes.isObject()) {
+                    java.util.Iterator<java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> vfields = vAttributes
                             .fields();
-                    while (fields.hasNext()) {
-                        java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = fields.next();
+                    while (vfields.hasNext()) {
+                        java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = vfields.next();
                         if (field.getValue() != null && !field.getValue().isNull()) {
-                            metadata.put(field.getKey(), field.getValue().asText());
+                            metadata.put(field.getKey().toLowerCase(), field.getValue().asText().toLowerCase());
+                        }
+                    }
+                }
+
+                // 2b Extract Global Product Attributes (Tech specs, materials, processor)
+
+                com.fasterxml.jackson.databind.JsonNode pAttributes = variant.getProduct().getJsonAttributes();
+                if (pAttributes != null && pAttributes.isObject()) {
+                    java.util.Iterator<java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> pfields = pAttributes
+                            .fields();
+                    while (pfields.hasNext()) {
+                        java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = pfields.next();
+                        if (field.getValue() != null && !field.getValue().isNull()) {
+                            metadata.put(field.getKey().toLowerCase(), field.getValue().asText().toLowerCase());
                         }
                     }
                 }
@@ -114,10 +135,13 @@ public class ProductVectorIngestService {
 
             // 1. Prepare raw text content for embedding
             String textContent = String.format(
-                    "Product: %s, Price: $%d, Offer Price: $%d, Attributes: %s",
+                    "Product: %s, Price: $%d, Offer Price: $%d, Global Specs: %s, Variant Specs: %s",
                     variant.getProduct().getProductName(),
                     variant.getPrice(),
                     variant.getOfferPrice(),
+                    variant.getProduct().getJsonAttributes() != null
+                            ? variant.getProduct().getJsonAttributes().toString()
+                            : "{}",
                     variant.getVariantAttributes() != null ? variant.getVariantAttributes().toString() : "{}");
 
             // 2. Build metadata dynamically
@@ -127,11 +151,11 @@ public class ProductVectorIngestService {
             metadata.put("price", variant.getPrice());
             metadata.put("offerPrice", variant.getOfferPrice());
 
-            if (variant.getProduct().getSubCategory() != null &&
-                    variant.getProduct().getSubCategory().getCategory() != null) {
-                metadata.put("category", variant.getProduct().getSubCategory().getCategory().getCategoryName());
+            if (variant.getProduct().getSubCategory() != null) {
+                metadata.put("subCategory", variant.getProduct().getSubCategory().getSubCategoryName());
             }
 
+            // 2a. Extract Variant-specific Attributes (Colors, sizes, filePreference)
             com.fasterxml.jackson.databind.JsonNode attributes = variant.getVariantAttributes();
             if (attributes != null && attributes.isObject()) {
                 java.util.Iterator<java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> fields = attributes
@@ -139,10 +163,29 @@ public class ProductVectorIngestService {
                 while (fields.hasNext()) {
                     java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = fields.next();
                     if (field.getValue() != null && !field.getValue().isNull()) {
-                        metadata.put(field.getKey(), field.getValue().asText());
+                        metadata.put(field.getKey().toLowerCase(), field.getValue().asText().toLowerCase());
                     }
                 }
             }
+
+            // 2b. Extract Global Product Attributes (Tech specs, materials, processor)
+
+            com.fasterxml.jackson.databind.JsonNode pAttributes = variant.getProduct().getJsonAttributes();
+            if (pAttributes != null && pAttributes.isObject()) {
+                java.util.Iterator<java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> pFields = pAttributes
+                        .fields();
+                while (pFields.hasNext()) {
+                    java.util.Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = pFields.next();
+                    if (field.getValue() != null && !field.getValue().isNull()) {
+                        metadata.put(field.getKey().toLowerCase(), field.getValue().asText().toLowerCase());
+                    }
+                }
+            }
+
+            // If both JSONs have the exact same key, the global one will overwrite the
+            // variant one here.
+            // You can swap the order of 2a and 2b if you want variants to override global
+            // specs!
 
             // 3. Create document with unique ID (Upsert pattern)
             String sourceString = "variant_" + variant.getVariantId();
@@ -157,5 +200,14 @@ public class ProductVectorIngestService {
         } catch (Exception e) {
             log.error("Failed to asynchronously ingest variant ID: " + variant.getVariantId(), e);
         }
+    }
+
+    @Async
+    @EventListener
+    public void handleProductVectorSyncEvent(ProductVectorSyncEvent event) {
+        log.info("Caught vector sync event for variant ID:{}", event.getProductVariants().getVariantId());
+
+        // Hand off to existing method to do the actual MariaDB saving!
+        ingestProductCatalog(event.getProductVariants());
     }
 }

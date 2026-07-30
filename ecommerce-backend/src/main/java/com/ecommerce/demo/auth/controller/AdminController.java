@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ecommerce.demo.auth.dto.AppConstants;
 import com.ecommerce.demo.auth.dto.RegisterRequest;
 import com.ecommerce.demo.auth.service.UserService;
 
@@ -29,7 +30,7 @@ public class AdminController {
 	@PostMapping(value = "/v1/sellerRegister", consumes = "application/json", produces = "application/json")
 	public String registerSeller(@Valid @RequestBody RegisterRequest registerRequest) {
 		log.info("Registering new seller: {}", registerRequest.getEmail());
-		userService.register(registerRequest, "SELLER");
+		userService.register(registerRequest, AppConstants.ROLE_SELLER);
 		return "Your account is pending for Approval!";
 	}
 

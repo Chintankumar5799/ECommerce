@@ -1,4 +1,4 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.reasoning;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,12 +26,31 @@ public class AIConfig {
 	// }
 
 	@Bean
+	public ChatMemory chatMemory(RedisChatMemoryRepository redisChatMemoryRepository) {
+		return MessageWindowChatMemory.builder()
+				.chatMemoryRepository(redisChatMemoryRepository)
+				.maxMessages(10)
+				.build();
+	}
+
+	@Bean
+	public org.springframework.ai.vectorstore.VectorStore vectorStore(
+			@org.springframework.beans.factory.annotation.Qualifier("mariadbJdbcTemplate") org.springframework.jdbc.core.JdbcTemplate mariadbJdbcTemplate,
+			org.springframework.ai.embedding.EmbeddingModel embeddingModel) {
+		return org.springframework.ai.vectorstore.mariadb.MariaDBVectorStore.builder(mariadbJdbcTemplate, embeddingModel)
+				.initializeSchema(true)
+				.distanceType(org.springframework.ai.vectorstore.mariadb.MariaDBVectorStore.MariaDBDistanceType.COSINE)
+				.dimensions(1024)
+				.build();
+	}
+
+	@Bean
 	public ChatClient chatClient(ChatClient.Builder builder, ChatMemory chatMemory) {
 		log.info("Inside chatClient method using InMemory ChatMemory");
 
 		return builder
 				.defaultSystem("Summarize the response within 400 words.")
-				.defaultAdvisors(new SecurityGuardAdvisor(), new SimpleLoggerAdvisor(),
+				.defaultAdvisors(new SimpleLoggerAdvisor(),
 						MessageChatMemoryAdvisor.builder(chatMemory).build())
 				.build();
 	}

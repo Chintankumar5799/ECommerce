@@ -1,7 +1,8 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.reasoning;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -9,7 +10,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.ecommerce.demo.agent.reasoning.RecommendationPrescription;
+import com.ecommerce.demo.agent.reasoning.RecommendationResponse;
+import com.ecommerce.demo.agent.search.ProductVectorIngestService;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -26,20 +33,6 @@ public class AIController {
     public AIController(AIService service, ProductVectorIngestService ingestService) {
         this.service = service;
         this.ingestService = ingestService;
-    }
-
-    @PostMapping("/v1/call")
-    public ResponseEntity<String> getResponse(@RequestBody String query,
-            @RequestHeader("ConversationId") String conversationId) {
-        log.info("Chat call with " + query + " " + conversationId);
-        return ResponseEntity.ok(service.getResponseFromAssistant(query, conversationId));
-    }
-
-    @PostMapping("/v1/stream")
-    public Flux<String> streamResponse(@RequestBody String query,
-            @RequestHeader("ConversationId") String conversationId) {
-        log.info("Chat stream with " + query + " " + conversationId);
-        return this.service.streamResponseFromAssistant(query, conversationId);
     }
 
     // @GetMapping("/v1/recommendation")
@@ -59,8 +52,23 @@ public class AIController {
         // Calls your new method that enforces the JSON schema
         RecommendationResponse response = service.getFilteredRecommendations(query);
 
-        // Spring Boot automatically converts the Java object into a clean JSON response
+        // Spring Boot aut
+        // omatically converts the Java object into a clean JSON response
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping(value = "/v1/vision/recommendation", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<RecommendationResponse> getVisionRecommendation(
+            @RequestPart("image") MultipartFile image,
+            @RequestPart("query") String query) {
+
+        try {
+            RecommendationResponse response = service.getVisionFilterRecommendationResponse(image, query);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("Vision AI processing failed", e);
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @GetMapping("/v1/ingest")

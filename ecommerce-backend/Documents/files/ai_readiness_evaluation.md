@@ -288,9 +288,9 @@ The user inputs their styling details (e.g. Skin Tone, Body Type, Occasion). The
 #### **Step 7: Text-Based Styling Recommendations (Face Shape & Body Preferences)**
 * **Goal:** Implement text-based personalization matching face shape for eyewear (sunglasses) and body shape/preferences for clothes, before migrating to vision/photo inputs.
 * **Tasks:**
-  * [ ] Update the Vector DB ingestion in `ProductVectorIngestService.java` to extract and index new attributes (e.g. `faceShape` for eyewear, `bodyType` or `fitPreference` for apparel).
-  * [ ] Define styling rules (e.g. mapping "Round" face shape to "Rectangular/Square" frames) and teach these rules to the LLM system prompt in `AIService.java`.
-  * [ ] Update the query processing logic to capture user text statements about their body shape (e.g. "athletic", "slim") or face shape (e.g. "oval", "square") and dynamically apply these as metadata filters during vector retrieval.
+  * [x] Update the Vector DB ingestion in `ProductVectorIngestService.java` to extract and index new attributes (e.g. `faceShape` for eyewear, `bodyType` or `fitPreference` for apparel).
+  * [x] Define styling rules (e.g. mapping "Round" face shape to "Rectangular/Square" frames) and teach these rules to the LLM system prompt in `AIService.java`.
+  * [x] Update the query processing logic to capture user text statements about their body shape (e.g. "athletic", "slim") or face shape (e.g. "oval", "square") and dynamically apply these as metadata filters during vector retrieval.
 
 #### **Step 8: Vision AI Integration (Image Uploads & Photo-based Virtual Try-on)**
 * **Goal:** Upgrade the recommendation engine to support image inputs, allowing users to upload a selfie for face shape detection and virtual garments overlays.
@@ -299,24 +299,24 @@ The user inputs their styling details (e.g. Skin Tone, Body Type, Occasion). The
   * [ ] Integrate a face shape analyzer (using Google MediaPipe Face Mesh or a lightweight CNN model) to analyze facial proportions and automatically detect the user's face shape (Oval, Round, Square, Heart).
   * [ ] Integrate a Virtual Try-on (VTON) pipeline using a generative diffusion model API (e.g. Stable Diffusion Inpainting / TryOnDiff) that takes the user's photo and the target product image, masks the relevant body area, and overlays the garment/eyewear.
 
-#### **Step 9: Event-Driven Vector Synchronization (High Write Load Scaling)**
+#### **Step 9: Event-Driven Vector Synchronization (High Write Load Scaling) [COMPLETED]**
 * **Goal:** Decouple transactional Postgres operations from Vector Store indexing so that catalog updates do not block the thread pool under peak write loads (10,000+ products).
 * **Tasks:**
-  * [ ] Replace synchronous vector writes in `ProductService.java` with an asynchronous event publisher (`ApplicationEventPublisher` or a message queue like RabbitMQ/Kafka).
-  * [ ] Write an event listener class (`ProductEventListener.java`) that receives catalog update events and runs the embedding/vector ingestion asynchronously in a background thread pool.
+  * [x] Replace synchronous vector writes in `ProductService.java` with an asynchronous event publisher (`ApplicationEventPublisher` or a message queue like RabbitMQ/Kafka).
+  * [x] Write an event listener class (`ProductEventListener.java`) that receives catalog update events and runs the embedding/vector ingestion asynchronously in a background thread pool.
 
-#### **Step 10: Hybrid Search Pipeline (Lexical + Semantic Matching)**
+#### **Step 10: Hybrid Search Pipeline (Lexical + Semantic Matching) [COMPLETED]**
 * **Goal:** Combine vector search (for semantic meaning) with classic lexical search (for exact matches like SKU codes, brand names, and model numbers) to ensure search precision.
 * **Tasks:**
-  * [ ] Integrate a lexical search index (Elasticsearch, OpenSearch, or a Hibernate Search/Lucene index) alongside the MariaDB Vector Store.
-  * [ ] Implement a hybrid query processor that executes both search paths concurrently.
-  * [ ] Write a reciprocal rank fusion (RRF) algorithm to combine and score the results from both indexes before returning recommendations.
+  * [x] Integrate a lexical search index (Elasticsearch, OpenSearch, or a Hibernate Search/Lucene index) alongside the MariaDB Vector Store.
+  * [x] Implement a hybrid query processor that executes both search paths concurrently.
+  * [x] Write a reciprocal rank fusion (RRF) algorithm to combine and score the results from both indexes before returning recommendations.
 
 #### **Step 11: Production-Grade LLMOps, Sanitization & Observability**
 * **Goal:** Secure the endpoint from prompt injection, protect user PII, and monitor LLM costs under high production traffic (100k+ users).
 * **Tasks:**
-  * [ ] Implement an input sanitizer filter in the `AIService` advisor chain to detect jailbreaks and block malicious inputs.
-  * [ ] Add PII masking logic (using regex or NER) to anonymize user data (e.g. email, phone numbers) before sending prompts to external LLMs.
+  * [x] Implement an input sanitizer filter in the `AIService` advisor chain to detect jailbreaks and block malicious inputs.
+  * [x] Add PII masking logic (using regex or NER) to anonymize user data (e.g. email, phone numbers) before sending prompts to external LLMs.
   * [ ] Configure OpenTelemetry semantic conventions for GenAI or integrate **Langfuse** to trace prompt execution, monitor token usage, and track LLM API expenses.
 
 #### **Step 12: Flipkart-Scale Dynamic Schema RAG & Synonym Mapping (Enterprise Scaling)**
@@ -326,3 +326,88 @@ The user inputs their styling details (e.g. Skin Tone, Body Type, Occasion). The
   * [ ] Implement a pre-retrieval schema RAG step that queries the schema catalog database based on the user's query to find the top matching categories.
   * [ ] Dynamically inject the retrieved matching category schemas into the LLM system prompt context rather than hardcoding them, keeping prompts lightweight.
   * [ ] Implement a Synonym Mapping table in the database to resolve user slang and map search criteria queries (e.g. mapping "Apparel" to "Fashion" or "Mobile" to "Electronics") automatically.
+
+---
+
+### 3. Recommended 2026 Production Architecture (ONNX + DJL)
+
+If this system were redesigned from the ground up for maximum accuracy and separation of concerns, it should shift from a monolithic multimodal LLM (like LLaVA) to a highly modular pipeline using Java's DJL (Deep Java Library) and ONNX.
+
+#### **Final Architecture Diagram**
+```text
+                    Spring Boot
+                         │
+      ┌──────────────────┼──────────────────┐
+      │                  │                  │
+      ▼                  ▼                  ▼
+ Face Service      Search Service      Chat Service
+      │                  │                  │
+      ▼                  ▼                  ▼
+ MediaPipe         bge-small ONNX      Qwen3
+ Face Landmarker     Embeddings          LLM
+      │                  │                  │
+      ▼                  ▼                  ▼
+Face Shape        Qdrant / pgvector    AI Response
+      │                  │
+      └────────────┬─────┘
+                   ▼
+         Recommendation Engine
+                   │
+               PostgreSQL
+```
+
+#### **The Tech Stack**
+This stack provides a clean separation of responsibilities: Computer vision for images, Embedding models for semantic search, and an LLM exclusively for reasoning and chat.
+
+| Purpose | Model | Java Friendly | Recommendation |
+| :--- | :--- | :---: | :--- |
+| **Face landmarks** | MediaPipe Face Landmarker (.task / ONNX) | ✅ | ⭐⭐⭐⭐⭐ |
+| **Face detection** | RetinaFace (ONNX) | ✅ | ⭐⭐⭐⭐⭐ |
+| **Text embeddings** | bge-small-en-v1.5 (ONNX) | ✅ | ⭐⭐⭐⭐⭐ |
+| **Reranking (optional)** | bge-reranker-base | ✅ | ⭐⭐⭐⭐ |
+| **LLM** | Qwen 3 Instruct (via Ollama or vLLM) | ✅ | ⭐⭐⭐⭐⭐ |
+| **Vector database** | Qdrant or pgvector | ✅ | ⭐⭐⭐⭐⭐ |
+
+#### **Model Downloads & Implementation**
+Since this is a Spring Boot + Java AI e-commerce application, standardize on **ONNX Runtime + DJL (Deep Java Library)** to keep everything in Java while allowing plug-and-play models.
+
+**1. Face Landmark Model:**
+*   Use the official `MediaPipe Face Landmarker` (.task bundle).
+*   It outputs 478 facial landmarks, blendshapes, and a head pose. 
+*   **Pipeline Improvement:** Use `RetinaFace (ONNX)` to detect and align the face *before* passing it to MediaPipe to extract the landmarks. Then use Java code to compute Face shape, width, length, and jaw angle.
+
+**2. Embedding Model (RAG & Search):**
+*   Use `Qdrant/bge-small-en-v1.5-onnx-Q`.
+*   It's a ~67 MB quantized ONNX model that is extremely fast on CPUs and excellent for Java applications.
+*   For higher accuracy (with a larger size footprint), upgrade to `Qdrant/bge-large-en-v1.5-onnx`.
+
+**3. LLM (Reasoning & Chat):**
+*   Use `Qwen3-4B-Instruct` or `Qwen3-8B-Instruct` from the Qwen Hugging Face organization.
+*   Run them locally with Ollama or vLLM and call them from Spring Boot to explain recommendations and compare products.
+
+**4. Vector Database:**
+*   Migrate to **Qdrant** for high-performance vector search, or stick with **pgvector** to keep deployments simple within the existing PostgreSQL infrastructure.
+
+**5. Required Java Libraries (pom.xml):**
+```xml
+<!-- ONNX Runtime -->
+<dependency>
+    <groupId>com.microsoft.onnxruntime</groupId>
+    <artifactId>onnxruntime</artifactId>
+    <version>1.22.0</version>
+</dependency>
+
+<!-- DJL (Deep Java Library) API -->
+<dependency>
+    <groupId>ai.djl</groupId>
+    <artifactId>api</artifactId>
+    <version>0.34.0</version>
+</dependency>
+
+<!-- DJL ONNX Engine -->
+<dependency>
+    <groupId>ai.djl.onnxruntime</groupId>
+    <artifactId>onnxruntime-engine</artifactId>
+    <version>0.34.0</version>
+</dependency>
+```

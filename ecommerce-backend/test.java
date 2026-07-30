@@ -1,0 +1,1 @@
+import java.lang.reflect.*; import org.springframework.ai.chat.messages.UserMessage; public class test { public static void main(String[] args) { for (Constructor c : UserMessage.class.getConstructors()) { System.out.println(c); } } }

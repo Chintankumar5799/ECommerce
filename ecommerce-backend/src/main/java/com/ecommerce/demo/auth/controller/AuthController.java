@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ecommerce.demo.auth.dto.AppConstants;
 import com.ecommerce.demo.auth.dto.AuthenticationResponse;
+import com.ecommerce.demo.auth.dto.CustomUserPrincipal;
 import com.ecommerce.demo.auth.dto.LoginRequest;
 import com.ecommerce.demo.auth.dto.RegisterRequest;
 import com.ecommerce.demo.auth.entity.User;
@@ -64,7 +66,7 @@ public class AuthController {
 	@PostMapping(value = "/v1/register", consumes = "application/json", produces = "application/json")
 	@RateLimiter(name = "authRateLimiter", fallbackMethod = "registerFallback")
 	public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest) {
-		userService.register(registerRequest, "BUYER");
+		userService.register(registerRequest, AppConstants.ROLE_BUYER);
 		return ResponseEntity.ok("User register Successfully");
 	}
 
@@ -89,19 +91,24 @@ public class AuthController {
 			Authentication authentication = authenticationManager.authenticate(
 					new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
-			UserDetails userDetails = userService.loadUserByUsername(request.getEmail());
+			// UserDetails userDetails = userService.loadUserByUsername(request.getEmail());
+
+			UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
 			log.debug("User just logged in successfully with email id {} ", request.getEmail());
 
 			User user = userService.findByEmail(request.getEmail());
-			Long userId = user.getId();
-			// Generate JWT
-			String accessToken = jwtUtil.generateToken(userDetails, userId);
-			String refreshToken = jwtUtil.generateRefreshToken(userDetails, userId);
+
 			if (user == null) {
 				log.error("User found by service but not by repository in controller!");
 				return ResponseEntity.status(500).body("User not found in repository");
 			}
+
+			Long userId = user.getId();
+			// Generate JWT
+			String accessToken = jwtUtil.generateToken(userDetails, userId);
+			String refreshToken = jwtUtil.generateRefreshToken(userDetails, userId);
+
 			log.info("User ID: " + user.getId());
 
 			AuthenticationResponse response = new AuthenticationResponse(accessToken, refreshToken, user.getId());
@@ -122,14 +129,15 @@ public class AuthController {
 		String refreshToken = request.get("refreshToken");
 
 		if (jwtUtil.validateRefreshToken(refreshToken)) {
-			String username = jwtUtil.getAuthentication(refreshToken).getUsername();
-			UserDetails userDetails = userService.loadUserByUsername(username);
-			log.info("Refresh token request raised by {} ....", userDetails.getUsername());
+			CustomUserPrincipal principal = jwtUtil.getAuthentication(refreshToken);
+			// UserDetails userDetails = userService.loadUserByUsername(username);
+			// log.info("Refresh token request raised by {} ....",
+			// userDetails.getUsername());
 
-			User user = userService.findByEmail(username);
-			Long userId = user.getId();
+			Long userId = principal.getUserId();
+			String username = principal.getUsername();
 
-			String newAccessToken = jwtUtil.generateToken(userDetails, userId);
+			String newAccessToken = jwtUtil.generateToken(principal, userId);
 			AuthenticationResponse response = new AuthenticationResponse(newAccessToken);
 			return ResponseEntity.ok(response);
 		}

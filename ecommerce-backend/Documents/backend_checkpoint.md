@@ -45,16 +45,60 @@ Evaluate your E-Commerce project against these five core engineering pillars to 
 
 ---
 
-## 3. Recommended Roadmap
+## 3. Recommended Enterprise Roadmap
 
-1.  **Immediate (Reliability):** Implement fallback mechanisms for AI services.
-2.  **Short-Term (Visibility):** Add Spring Boot Actuator for health monitoring.
-3.  **Mid-Term (Security):** Fix wildcard CORS and audit role-based access.
+> **Vision:** Evolve from a standard 3-tier CRUD app (`Controller ➔ Service ➔ Repository ➔ DB`) into a resilient, scalable, event-driven enterprise e-commerce backend.
 
+### Phase 1: Core Foundation & Resilience (✅ Completed / In Progress)
+*   [x] **Authentication & RBAC:** Dual Auth (JWT Access + Refresh Tokens, Google OAuth2) with `BUYER`, `SELLER`, `ADMIN` roles.
+*   [x] **Validation & Error Handling:** DTO validation (`@Valid`), mobile `@Pattern`, global exception handler (`@RestControllerAdvice`).
+*   [x] **Resilience & Rate Limiting:** Resilience4j Rate Limiting (`authRateLimiter`), Circuit Breakers (`ollamaService`), DB Retries.
+*   [x] **AI Vector Search:** Vector Ingestion (`ProductVectorIngestService`), Spring AI RAG Helpdesk.
 
+---
 
+### Phase 2: High-Performance Caching Strategy (🔄 Next Up)
+*   [ ] **Cache-Aside Pattern for Product Catalog:**
+    *   *First Request:* API ➔ Query PostgreSQL ➔ Populate Redis cache with TTL.
+    *   *Subsequent Requests:* API ➔ Redis (~2ms response time).
+*   [ ] **Cache Invalidation & Eviction:**
+    *   Use `@CacheEvict(value = "products", key = "#id")` on Seller edit/delete APIs to prevent stale data.
+*   [ ] **Redis Token Blacklist (Logout & Revocation):**
+    *   Store invalidated JWT `jti` in Redis with remaining token lifespan.
 
----------------------------- Add practical implementation in this project ---------------------
+---
+
+### Phase 3: Inventory & Concurrency Management (Prevent Overselling)
+*   [ ] **Stock Locking / Concurrency Control:**
+    *   Prevent double-selling during flash sales when multiple users checkout the last item simultaneously.
+    *   *Implementation:* Optimistic Locking (`@Version` field in JPA) or Pessimistic DB Locking (`SELECT ... FOR UPDATE`), or Redis Distributed Lock (Redisson).
+*   [ ] **Cart & Stock Reservation:**
+    *   Reserve items temporarily in cart for 10–15 minutes during checkout before releasing back to stock.
+
+---
+
+### Phase 4: Event-Driven Architecture (EDA) & Async Processing
+*   [ ] **Decoupled Order Placement (Pub/Sub):**
+    *   *Old Way:* Order API ➔ Save DB ➔ Send Email ➔ Update Stock ➔ Generate Invoice (Monolithic/Synchronous & slow).
+    *   *Enterprise Way:* Order API ➔ Save `PENDING` Order ➔ Publish `OrderPlacedEvent` ➔ Return HTTP 202 Accepted.
+*   [ ] **Event Message Broker (Apache Kafka / RabbitMQ or Spring Async):**
+    *   **Inventory Service:** Listens to event ➔ Deducts Stock.
+    *   **Notification Service:** Listens to event ➔ Dispatches Email (JavaMailSender) / WhatsApp (Twilio) asynchronously.
+    *   **Analytics Service:** Listens to event ➔ Logs purchase metrics.
+
+---
+
+### Phase 5: Containerization, CI/CD & Deployment
+*   [ ] **Docker Orchestration (`docker-compose.yml`):**
+    *   Containerize Spring Boot App, PostgreSQL, Redis, and Kafka/Zookeeper into a single command (`docker-compose up`).
+*   [ ] **CI/CD Pipeline (GitHub Actions):**
+    *   Automated build, test suite execution, Docker image packaging, and deployment to cloud provider (AWS / Render / DigitalOcean).
+*   [ ] **Observability & Metrics:**
+    *   Spring Boot Actuator + Micrometer + Prometheus + Grafana dashboard.
+
+---
+
+---------------------------- Practical Implementation Roadmap ---------------------
 
 
 You are already past the “tutorial phase.”

@@ -22,6 +22,7 @@ public class RegisterRequest {
 	private String password;
 
 	@NotBlank(message = "Mobile number is required")
+	@Pattern(regexp = "^[6-9]\\d{9}$", message = "Mobile number must be 10 digits starting with 6, 7, 8 or 9")
 	private String mobileNumber;
 
 	@NotNull(message = "Address is required")

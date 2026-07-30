@@ -1,4 +1,4 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.reasoning;
 
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

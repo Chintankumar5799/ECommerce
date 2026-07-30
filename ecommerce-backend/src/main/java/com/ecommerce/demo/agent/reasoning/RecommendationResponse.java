@@ -1,4 +1,4 @@
-package com.ecommerce.demo.helpdesk;
+package com.ecommerce.demo.agent.reasoning;
 
 import java.util.List;
 
@@ -9,6 +9,10 @@ public class RecommendationResponse {
     private List<ProductVariants> recommendedProducts;
 
     private int totalProducts;
+    private String explanation;
+
+    public RecommendationResponse() {
+    }
 
     public RecommendationResponse(RecommendationPrescription prescription, List<ProductVariants> recommendedProducts,
             int totalProducts) {
@@ -39,6 +43,14 @@ public class RecommendationResponse {
 
     public void setTotalProducts(int totalProducts) {
         this.totalProducts = totalProducts;
+    }
+
+    public String getExplanation() {
+        return explanation;
+    }
+
+    public void setExplanation(String explanation) {
+        this.explanation = explanation;
     }
 
 }
