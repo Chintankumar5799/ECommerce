@@ -1326,12 +1326,12 @@ response.sendRedirect(redirectUrl + accessToken + "&refreshToken=" + refreshToke
 
 The `redirectUrl` is loaded from `application.properties`:
 ```properties
-app.oauth2.redirect-uri=http://localhost:3000/oauth-success?accessToken=
+app.oauth2.redirect-uri=http://localhost:3000/oauth-success
 ```
 
 So the final redirect URL becomes:
 ```
-http://localhost:3000/oauth-success?accessToken=eyJhbG...&refreshToken=eyJhbG...
+http://localhost:3000/oauth-success
 ```
 
 When the browser follows this redirect, React's router picks up the URL, reads `accessToken` and `refreshToken` from the query parameters using `URLSearchParams`, and saves them to `localStorage`.
@@ -1502,8 +1502,141 @@ The `SessionRegistry` bean in SecurityConfig is a leftover and can be removed.
 
 | # | Task | Priority | Details |
 |---|------|----------|---------|
-| 1 | Mobile number validation in registration | 🔴 High | Add `@Pattern` annotation on `mobileNumber` in [RegisterRequest.java](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/auth/dto/RegisterRequest.java) with a proper regex (e.g., `^[6-9]\\d{9}$` for Indian numbers). The `GlobalExceptionHandler` already handles `MethodArgumentNotValidException`, so clean error messages will work automatically. |
-| 2 | Replace hardcoded role strings with `AppConstants` | 🔴 High | Replace `"BUYER"` with `AppConstants.ROLE_BUYER` in: [AuthController.java:67](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/auth/controller/AuthController.java#L67), [UserService.java:158,161](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/auth/service/UserService.java#L158). Replace `"SELLER"` with `AppConstants.ROLE_SELLER` in: [UserService.java:78](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/auth/service/UserService.java#L78), [AdminController.java:32](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/auth/controller/AdminController.java#L32) |
-| 3 | OAuth: use HttpOnly cookies instead of URL params | 🟡 Medium | Tokens in URL are visible in browser history & logs. Use `ResponseCookie` with `httpOnly(true).secure(true)` as shown in Q15. |
-| 4 | Email verification enforcement | 🟡 Medium | Block order placement if `emailVerified == false`. Show verify button in profile page and at checkout. |
-| 5 | Mobile OTP-based login | 🟢 Future | Add `/v1/send-otp` and `/v1/verify-otp` endpoints. Use Twilio/MSG91 for SMS delivery. Store OTP with expiry in Redis. |
+<!-- | 1 | Logout & Redis Token Blacklist | 🔴 High | Add `/api/auth/v1/logout` endpoint. Store revoked JWT `jti` in Redis with remaining TTL to invalidate tokens immediately on logout. |
+| 2 | Service-level Mobile Uniqueness Check | 🔴 High | Add explicit `userRepository.findByMobileNumber(mobile)` check in `UserService.register()` to return a clean 400 error instead of a raw SQL constraint exception. | -->
+<!-- | 3 | OAuth: HttpOnly Cookies instead of URL params | 🟡 Medium | Passing JWTs in URL query params exposes them in browser history/server logs. Transition to `ResponseCookie` with `httpOnly(true).secure(true)`. | -->
+<!-- | 4 | Email Verification Enforcement | 🟡 Medium | Enforce `emailVerified == true` before allowing users to place orders (`/api/order/**`). Show "Resend Verification" in profile and checkout. | -->
+<!-- | 5 | Refresh Token Rotation | 🟡 Medium | When `/v1/refresh` is called, generate both a NEW Access Token AND a NEW Refresh Token, invalidating the old refresh token. | -->
+<!-- | 6 | Expand Rate Limiting | 🟡 Medium | Add Resilience4j `@RateLimiter` to `/v1/refresh`, `/verify-email`, and `/v1/sellerRegister` to prevent abuse. | -->
+<!-- | 7 | Clean up `SessionRegistry` Bean | 🔵 Low | Remove unused `SessionRegistry` bean from [SecurityConfig.java](file:///c:/E_Commerce/ecommerce-backend/src/main/java/com/ecommerce/demo/config/SecurityConfig.java) (unnecessary for stateless JWT auth). | -->
+| 8 | Mobile OTP-based Login | 🟢 Future | Add `/v1/send-otp` and `/v1/verify-otp` endpoints using Twilio/MSG91 with Redis TTL storage. |
+| 9 | Forgot Password / Password Reset Flow (/v1/forgot-password & /v1/reset-password via Email reset token). | 🟢 Future | 
+
+---
+
+## 12. Redis Token Blacklist & Logout Flow — Deep Dive
+
+---
+
+### 12.1 Token Validation in `/v1/logout`
+
+When a client calls `/v1/logout`, they pass the JWT access token in the `Authorization` header:
+
+```java
+String authHeader = request.getHeader("Authorization");
+
+// Check 1: Is header present and formatted correctly?
+if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+    return ResponseEntity.badRequest().body("Missing Authorization Header");
+}
+
+// Check 2: Strip off "Bearer " (7 characters) to get raw JWT
+String token = authHeader.substring(7);
+```
+
+If missing or malformed, the API immediately returns `400 Bad Request`.
+
+---
+
+### 12.2 Claims Parsing & Helper Methods in `JwtUtil`
+
+`getClaims(token)` parses the JWT signature using `secretKey` and returns the payload (`Claims` object):
+
+```java
+public Claims getClaims(String token) {
+    return Jwts.parserBuilder()
+            .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
+}
+
+public String getJtiFromToken(String token) {
+    return getClaims(token).getId(); // Extract unique JTI claim
+}
+
+public Date getExpirationFromToken(String token) {
+    return getClaims(token).getExpiration(); // Extract exp claim
+}
+```
+
+> 💡 **Optimization:** In `AuthController`, call `jwtUtil.getClaims(token)` once directly to avoid parsing the JWT twice:
+> ```java
+> Claims claims = jwtUtil.getClaims(token);
+> String jti = claims.getId();
+> Date expiration = claims.getExpiration();
+> ```
+
+---
+
+### 12.3 TTL Calculation & Units (Milliseconds vs. Microseconds)
+
+```java
+long remainingTimeMs = expiration.getTime() - System.currentTimeMillis();
+```
+
+#### Why calculate remaining time (`remainingTimeMs`)?
+- Suppose a token expires at 12:10 PM, and the user logs out at 12:00 PM.
+- Remaining lifespan = **10 minutes** (600,000 ms).
+- We instruct Redis: *"Hold this token ID in the blacklist for 10 minutes, then auto-delete it."*
+- After 12:10 PM passes, the token naturally expires on its own, and Redis auto-deletes the key to prevent memory leaks.
+
+#### Why `if (timeToLiveMs > 0)`?
+If a token has **already expired**, `expiration.getTime() - System.currentTimeMillis()` returns a negative number. Storing already-expired tokens in Redis is unnecessary because `jwtUtil.validateToken()` will reject them anyway.
+
+#### Why Milliseconds vs. Microseconds?
+- `1 Second = 1,000 Milliseconds = 1,000,000 Microseconds`.
+- `System.currentTimeMillis()` returns time in **Milliseconds**.
+- **If set to `TimeUnit.MICROSECONDS`:** Redis converts 600,000 to **0.6 seconds**! After 0.6 seconds, Redis deletes the key, and the token is un-blacklisted! ❌
+- **If set to `TimeUnit.MILLISECONDS`:** Redis holds the key for 600,000 ms = **10 minutes**. Exact remaining token life! ✅
+
+---
+
+### 12.4 Spring Redis Management & Filter Verification
+
+#### How Spring manages Redis:
+Spring Data Redis connects to Redis (port 6379). `StringRedisTemplate` operates key-value storage:
+
+```
+Redis Key-Value Storage:
+Key                    Value      TTL
+------------------------------------------------
+"blacklist:uuid-1234"  "revoked"  10 minutes
+"blacklist:uuid-5678"  "revoked"  2 minutes
+```
+
+Method call:
+```java
+redisTemplate.opsForValue().set("blacklist:" + jti, "revoked", timeToLiveMs, TimeUnit.MILLISECONDS);
+```
+Sends Redis command: `SETEX blacklist:uuid-1234 600 "revoked"`.
+
+#### How `JwtAuthenticationFilter` checks Redis:
+On **every incoming request**:
+
+```java
+if (jwtUtil.validateToken(token)) {
+    String jti = jwtUtil.getJtiFromToken(token);
+
+    // Ask Redis: "Is key 'blacklist:<jti>' present?"
+    if (tokenService.isBlacklisted(jti)) {
+        log.warn("Attempt to use blacklisted token: {}", jti);
+        
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.getWriter().write("{\"error\":\"Token is blacklisted\"}");
+        return; // Stop filter chain immediately!
+    }
+
+    // If NOT blacklisted -> Continue authentication & pass to Controller
+    SecurityContextHolder.getContext().setAuthentication(auth);
+}
+```
+
+---
+
+### 12.5 Optional Production Enhancements
+
+1. **Blacklisting Refresh Tokens on Logout:**
+   Accept `refreshToken` in `/v1/logout` payload and blacklist its `jti` alongside the access token.
+2. **Cookie Revocation:**
+   If storing refresh tokens in `HttpOnly` cookies, set `maxAge(0)` on logout to clear the cookie from the browser.

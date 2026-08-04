@@ -1,6 +1,7 @@
 package com.ecommerce.demo.auth.controller;
 
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,7 @@ import com.ecommerce.demo.auth.dto.RegisterRequest;
 import com.ecommerce.demo.auth.entity.User;
 import com.ecommerce.demo.auth.repository.TokenRepository;
 import com.ecommerce.demo.auth.repository.UserRepository;
+import com.ecommerce.demo.auth.service.TokenBlacklistService;
 import com.ecommerce.demo.auth.service.UserService;
 import com.ecommerce.demo.config.JwtUtil;
 import com.ecommerce.demo.config.SecurityConfig;
@@ -32,6 +34,7 @@ import com.ecommerce.demo.config.VerificationToken;
 
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -50,21 +53,24 @@ public class AuthController {
 
 	private final TokenRepository tokenRepository;
 
+	private final TokenBlacklistService tokenService;
+
 	private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
 	public AuthController(AuthenticationManager authenticationManager, UserService userService,
 			UserRepository userRepository, JwtUtil jwtUtil, SecurityConfig securityConfig,
-			TokenRepository tokenRepository) {
+			TokenRepository tokenRepository, TokenBlacklistService tokenService) {
 		this.authenticationManager = authenticationManager;
 		this.userService = userService;
 		this.userRepository = userRepository;
 		this.jwtUtil = jwtUtil;
 		this.securityConfig = securityConfig;
 		this.tokenRepository = tokenRepository;
+		this.tokenService = tokenService;
 	}
 
 	@PostMapping(value = "/v1/register", consumes = "application/json", produces = "application/json")
-	@RateLimiter(name = "authRateLimiter", fallbackMethod = "registerFallback")
+	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest) {
 		userService.register(registerRequest, AppConstants.ROLE_BUYER);
 		return ResponseEntity.ok("User register Successfully");
@@ -83,7 +89,7 @@ public class AuthController {
 	}
 
 	@PostMapping("/v1/login")
-	@RateLimiter(name = "authRateLimiter", fallbackMethod = "loginFallback")
+	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
 		try {
 
@@ -125,10 +131,23 @@ public class AuthController {
 	}
 
 	@PostMapping("/v1/refresh")
+	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> refresh(@RequestBody Map<String, String> request) {
 		String refreshToken = request.get("refreshToken");
 
+		if (refreshToken == null || refreshToken.isBlank()) {
+			return ResponseEntity.badRequest().body("Refresh token is required");
+		}
+
 		if (jwtUtil.validateRefreshToken(refreshToken)) {
+			String refreshJti = jwtUtil.getJtiFromToken(refreshToken);
+
+			// Check refresh token is blcklisted in Redis
+			if (tokenService.isBlacklisted(refreshJti)) {
+				log.warn("Attempt to use revoked refresh token : {}", refreshJti);
+
+				return ResponseEntity.status(401).body("Refresh token has been revoked/logged out");
+			}
 			CustomUserPrincipal principal = jwtUtil.getAuthentication(refreshToken);
 			// UserDetails userDetails = userService.loadUserByUsername(username);
 			// log.info("Refresh token request raised by {} ....",
@@ -137,21 +156,23 @@ public class AuthController {
 			Long userId = principal.getUserId();
 			String username = principal.getUsername();
 
+			// Generate new aceess and refresh token
 			String newAccessToken = jwtUtil.generateToken(principal, userId);
-			AuthenticationResponse response = new AuthenticationResponse(newAccessToken);
+			String newRefreshToken = jwtUtil.generateRefreshToken(principal, userId);
+
+			// Balcklist old refresh token
+			Date expiration = jwtUtil.getExpirationFromToken(refreshToken);
+			long remainingTimeMs = expiration.getTime() - System.currentTimeMillis();
+			tokenService.blacklistToken(refreshJti, remainingTimeMs);
+			log.info("Refresh token rotated successfully for user ID: {}", userId);
+
+			AuthenticationResponse response = new AuthenticationResponse(newAccessToken, newRefreshToken, userId);
 			return ResponseEntity.ok(response);
 		}
 
 		// log.warn("Refresh token request cancelled for ....",request);
 		return ResponseEntity.status(403).body("Invalid or expired refresh token");
 	}
-
-	// verifying AuthController content via read or just trusting the previous
-	// successful tool call.
-	// The tool output 607 showed the diff applied correctly.
-
-	// I will now clean up the commented out code in AuthController to make it look
-	// professional as requested.
 
 	@GetMapping("/v1/oauth-success")
 	public ResponseEntity<?> oauthSuccess(@RequestParam String accessToken,
@@ -163,6 +184,7 @@ public class AuthController {
 	}
 
 	@GetMapping("/verify-email")
+	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> verifyEmail(@RequestParam("token") String token) {
 		VerificationToken verificationToken = tokenRepository.findByToken(token);
 
@@ -183,4 +205,53 @@ public class AuthController {
 		return ResponseEntity.ok("Email verified successfully! You can now log in.");
 	}
 
+	@PostMapping("/v1/logout")
+	public ResponseEntity<?> logout(HttpServletRequest request,
+			@RequestBody(required = false) Map<String, String> body) {
+
+		// Blacklist Access token
+		String authHeader = request.getHeader("Authorization");
+		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+			return ResponseEntity.badRequest().body("Missing Authorization Header");
+		}
+
+		String accessToken = authHeader.substring(7);
+
+		try {
+			String jti = jwtUtil.getJtiFromToken(accessToken);
+			Date expiration = jwtUtil.getExpirationFromToken(accessToken);
+			long remainingTimeMs = expiration.getTime() - System.currentTimeMillis();
+
+			tokenService.blacklistToken(jti, remainingTimeMs);
+
+		} catch (Exception e) {
+			log.warn("Access token invalid during logout: {}", e.getMessage());
+
+		}
+
+		// Blacklist Refreshtoken
+		if (body != null && body.containsKey("refreshToken")) {
+			String refreshToken = body.get("refreshToken");
+			try {
+				if (jwtUtil.validateRefreshToken(refreshToken)) {
+					String refreshJti = jwtUtil.getJtiFromToken(refreshToken);
+					Date expiration = jwtUtil.getExpirationFromToken(refreshToken);
+					long remainingTimeMs = expiration.getTime() - System.currentTimeMillis();
+
+					tokenService.blacklistToken(refreshJti, remainingTimeMs);
+				}
+			} catch (Exception e) {
+				log.warn("Refresh token invalid during logout");
+			}
+
+		}
+		return ResponseEntity.ok("Logged out successfully");
+
+	}
+
+	@PostMapping("/v1/resend-verification")
+	public ResponseEntity<?> resendVerification(@RequestParam String email) {
+		userService.resendVerificationEmail(email);
+		return ResponseEntity.ok("Verification email sent successfully!");
+	}
 }

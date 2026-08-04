@@ -15,6 +15,8 @@ import com.ecommerce.demo.auth.dto.AppConstants;
 import com.ecommerce.demo.auth.dto.RegisterRequest;
 import com.ecommerce.demo.auth.service.UserService;
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
 
 @RestController
@@ -28,6 +30,7 @@ public class AdminController {
 	private UserService userService;
 
 	@PostMapping(value = "/v1/sellerRegister", consumes = "application/json", produces = "application/json")
+	@RateLimiter(name = "authRateLimiter")
 	public String registerSeller(@Valid @RequestBody RegisterRequest registerRequest) {
 		log.info("Registering new seller: {}", registerRequest.getEmail());
 		userService.register(registerRequest, AppConstants.ROLE_SELLER);

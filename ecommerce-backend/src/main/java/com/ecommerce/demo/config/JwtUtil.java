@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +42,7 @@ public class JwtUtil {
 
 		log.info("Token generation is initiated......");
 		return Jwts.builder()
+				.setId(UUID.randomUUID().toString())
 				.setSubject(userDetails.getUsername())
 				.claim("roles", roles)
 				.claim("type", "ACCESS") // Added type claim
@@ -51,6 +53,28 @@ public class JwtUtil {
 				.compact();
 	}
 
+	// Helper method to extract JTI & Expiration
+	public String getJtiFromToken(String token) {
+		return getClaims(token).getId();
+
+	}
+
+	public Date getExpirationFromToken(String token) {
+		return getClaims(token).getExpiration();
+	}
+
+	public Claims getClaims(String token) {
+		return Jwts.parserBuilder()
+				.setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
+				.build()
+				.parseClaimsJws(token)
+				.getBody();
+	}
+
+	public String extractUsername(String token) {
+		return getClaims(token).getSubject();
+	}
+
 	public String generateRefreshToken(UserDetails userDetails, Long userId) {
 		List<String> roles = userDetails.getAuthorities().stream()
 				.map(GrantedAuthority::getAuthority)
@@ -58,6 +82,7 @@ public class JwtUtil {
 
 		log.info("Refresh Token generation is initiated for {} ", userDetails.getUsername());
 		return Jwts.builder()
+				.setId(UUID.randomUUID().toString())
 				.setSubject(userDetails.getUsername())
 				.claim("roles", roles)
 				.claim("type", "REFRESH") // Added type claim

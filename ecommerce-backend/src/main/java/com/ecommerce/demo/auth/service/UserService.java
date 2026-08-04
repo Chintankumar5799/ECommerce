@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.hibernate.Hibernate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cglib.core.Local;
 import org.springframework.context.annotation.Bean;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
@@ -30,6 +31,7 @@ import com.ecommerce.demo.auth.repository.RoleRepository;
 import com.ecommerce.demo.auth.repository.TokenRepository;
 import com.ecommerce.demo.auth.repository.UserRepository;
 import com.ecommerce.demo.config.VerificationToken;
+import com.ecommerce.demo.exception.ResourceNotFoundException;
 import com.ecommerce.demo.exception.UserAlreadyExistsException;
 
 import jakarta.transaction.Transactional;
@@ -69,6 +71,12 @@ public class UserService implements UserDetailsService {
 			throw new UserAlreadyExistsException("User already exists with email: " + request.getEmail());
 		}
 
+		if (userRepository.findByMobileNumber(request.getMobileNumber()) != null) {
+			log.warn("User with {} is already Exists", request.getMobileNumber());
+			throw new UserAlreadyExistsException(
+					"User already exists with mobile number: " + request.getMobileNumber());
+		}
+
 		Role customerRole = roleRepository.findByRoleName(roleName);
 
 		log.info("Customer {} with mobile number {} register successfully ....", customerRole.getId(),
@@ -76,6 +84,7 @@ public class UserService implements UserDetailsService {
 
 		User user = new User();
 		user.setEmail(request.getEmail());
+
 		user.setMobileNumber(request.getMobileNumber());
 		user.setPassword(passwordEncoder.encode(request.getPassword()));
 		user.setEnabled(true);
@@ -202,6 +211,12 @@ public class UserService implements UserDetailsService {
 		return userRepository.findByEmail(email);
 	}
 
+	// @Transactional
+	// public User findByMobileNumber(String mobileNumber) {
+	// log.info("Fetching user by mobile number: {}", mobileNumber);
+	// return userRepository.findByMobileNumber(mobileNumber);
+	// }
+
 	@Transactional
 	public User processOAuthPostLoginAndReturnUser(String email) {
 		User user = userRepository.findByEmail(email);
@@ -235,4 +250,37 @@ public class UserService implements UserDetailsService {
 	// return user; // Return the FULL entity
 	// }
 
+	@Transactional
+	public void resendVerificationEmail(String email) {
+		User user = userRepository.findByEmail(email);
+
+		if (user == null) {
+			throw new ResourceNotFoundException("User not found with email : " + email);
+		}
+
+		if (user.isEmailVerified()) {
+			throw new IllegalArgumentException("Email is already verified");
+		}
+
+		// Delete old verification token for user
+		tokenRepository.deleteByUser(user);
+
+		// Generate new token\
+		String token = UUID.randomUUID().toString();
+		VerificationToken vToken = new VerificationToken();
+		vToken.setToken(token);
+		vToken.setUser(user);
+
+		vToken.setExpiryDate(LocalDateTime.now().plusMinutes(15));
+		tokenRepository.save(vToken);
+
+		SimpleMailMessage mailMessage = new SimpleMailMessage();
+		mailMessage.setTo(user.getEmail());
+		mailMessage.setSubject("Resend Email verification");
+		mailMessage.setText("Please click here to verify your email : "
+				+ "http://localhost:8081/api/auth/verify-email?token=" + token);
+
+		mailSender.send(mailMessage);
+
+	}
 }

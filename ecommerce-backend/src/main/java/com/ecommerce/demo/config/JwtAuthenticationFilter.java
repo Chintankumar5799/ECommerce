@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.web.servlet.server.Session.Cookie;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,14 +24,18 @@ import jakarta.servlet.FilterChain;
 
 import com.ecommerce.demo.auth.controller.AuthController;
 import com.ecommerce.demo.auth.dto.CustomUserPrincipal;
+import com.ecommerce.demo.auth.service.TokenBlacklistService;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil) {
+    private final TokenBlacklistService tokenService;
+
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, TokenBlacklistService tokenService) {
         this.jwtUtil = jwtUtil;
+        this.tokenService = tokenService;
     }
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
@@ -38,16 +43,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
+        String token = null;
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             log.info("Authorization header found");
-            String token = header.substring(7);
+            token = header.substring(7);
 
+        } else if (request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if ("accessToken".equals(cookie.getName())) {
+                    token = cookie.getValue();
+                    break;
+                }
+            }
+        }
+        if (token != null) {
             try {
                 if (jwtUtil.validateToken(token)) {
+                    String jti = jwtUtil.getJtiFromToken(token);
+                    if (tokenService.isBlacklisted(jti)) {
+                        log.warn("Attempt to use blacklisted token: {} ", jti);
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.getWriter().write("{\"error\":\"Token is blacklisted\"}");
+                        return;
+                    }
 
                     CustomUserPrincipal principal = jwtUtil.getAuthentication(token); // set roles, username,
-                                                                                      // etc.
+                    // etc.
                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                             principal, null, principal.getAuthorities());
                     SecurityContextHolder.getContext().setAuthentication(auth);

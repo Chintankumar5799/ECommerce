@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+
 import java.net.ConnectException;
 import java.time.Instant;
 import java.util.HashMap;
@@ -102,6 +104,26 @@ public class GlobalExceptionHandler {
         log.error("Request timed out: {}", ex.getMessage());
         return ResponseEntity.status(504)
                 .body(new ErrorResponse("Request timed out. Please retry.", 504, Instant.now().toEpochMilli()));
+    }
+
+    // New Handler for Email Verification
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ErrorResponse> handleEmailNotVerified(EmailNotVerifiedException ex) {
+        ErrorResponse errorResponse = new ErrorResponse(
+                ex.getMessage(),
+                HttpStatus.FORBIDDEN.value(), // 403 Forbidden is semantically correct here
+                Instant.now().toEpochMilli());
+        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+    }
+
+    // Fallback method for all rate limiter.
+    @ExceptionHandler(RequestNotPermitted.class)
+    public ResponseEntity<ErrorResponse> handleRateLimitExceeded(RequestNotPermitted ex) {
+        ErrorResponse error = new ErrorResponse(
+                "Too many requests - Rate limit exceeded. Please wait a minute and try again.",
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                Instant.now().toEpochMilli());
+        return new ResponseEntity<>(error, HttpStatus.TOO_MANY_REQUESTS);
     }
 
 }

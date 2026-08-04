@@ -17,6 +17,7 @@ import com.ecommerce.demo.cart.repository.CartRepository;
 import com.ecommerce.demo.category.entity.Product;
 import com.ecommerce.demo.category.entity.ProductVariants;
 import com.ecommerce.demo.category.repository.ProductRepository;
+import com.ecommerce.demo.exception.EmailNotVerifiedException;
 import com.ecommerce.demo.exception.ResourceNotFoundException;
 import com.ecommerce.demo.order.dto.OrderItemResponse;
 import com.ecommerce.demo.order.dto.OrderResponse;
@@ -50,6 +51,16 @@ public class OrderService {
 
 	@org.springframework.transaction.annotation.Transactional
 	public void createOrderFromCart(Long userId, String id) {
+
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("User not found with id :" + userId));
+
+		if (!user.isEmailVerified()) {
+			log.warn("Attempt to place order by unverified user ID: {}", userId);
+			throw new EmailNotVerifiedException(
+					"Your email address is not verified. Pleqase verify your email before placing an order.");
+		}
+
 		List<Cart> allItems = cartRepository.findAllByUserId(userId);
 		Long subTotal = 0L;
 		Long baseSubTotal = 0L;
@@ -68,17 +79,16 @@ public class OrderService {
 			return; // Nothing to buy!
 		}
 
-		Optional<User> user = userRepository.findById(userId);
 		// 3. Create and save the parent Order first (so order has an ID for order
 		// items)
 		Order order = new Order();
-		order.setUser(user.orElseThrow(() -> new ResourceNotFoundException("User not found")));
+		order.setUser(user);
 		order.setTransactionId(id);
 		order.setOrderStatus(OrderStatus.PLACED); // PLACED, SHIPPED, DELIVERED
 		order.setPaymentMethod(PaymentMethod.CARD); // CARD, UPI, COD
 		order.setPaymentStatus(PaymentStatus.PAID); // PAID, FAILED, PENDING
-		if (user.isPresent() && user.get().getAddress() != null) {
-			order.setAddress(user.get().getAddress().toString());
+		if (user.getAddress() != null && !user.getAddress().isEmpty()) {
+			order.setAddress(user.getAddress().get(0).toString());
 		} else {
 			order.setAddress("Customer Address");
 		}

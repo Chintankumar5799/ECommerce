@@ -5,6 +5,8 @@ import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -75,7 +77,31 @@ public class OAuthSuccessHandler implements AuthenticationSuccessHandler {
 			session.invalidate();
 		}
 
-		response.sendRedirect(redirectUrl + accessToken + "&refreshToken=" + refreshToken);
+		// Create HttpOnly Cookie for Access Token (10 min)
+		ResponseCookie accessCookie = ResponseCookie
+				.from("accessToken", accessToken)
+				.httpOnly(true)
+				.secure(false) // Set to 'true' in production with HTTPS
+				.path("/")
+				.maxAge(600) // 10 minutes
+				.sameSite("Lax")
+				.build();
+
+		// Create HttpOnly Cookie for Refresh Token (7 days)
+		ResponseCookie refreshCookie = ResponseCookie
+				.from("refreshToken", refreshToken)
+				.httpOnly(true)
+				.secure(false) // Set to true for production with Https
+				.path("/api/auth")
+				.maxAge(60 * 60 * 24 * 7)
+				.sameSite("Lax")
+				.build();
+
+		// Add Set Cookie headers
+		response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
+		response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
+
+		response.sendRedirect(redirectUrl);
 
 	}
 

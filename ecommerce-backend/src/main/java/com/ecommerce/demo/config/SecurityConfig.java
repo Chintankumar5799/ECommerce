@@ -122,10 +122,10 @@ public class SecurityConfig {
         // getAuthentication
         // }
 
-        @Bean
-        public SessionRegistry sessionRegistry() {
-                return new SessionRegistryImpl();
-        }
+        // @Bean
+        // public SessionRegistry sessionRegistry() {
+        // return new SessionRegistryImpl();
+        // }
 
         // Not required in latest Spring Security but if we call it then need to define
         @Bean
