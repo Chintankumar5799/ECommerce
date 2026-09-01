@@ -1,5 +1,7 @@
 package com.ecommerce.demo.order.dto;
 
+import java.time.Instant;
+
 public class OrderItemResponse {
 
     private Long id;
@@ -65,4 +67,5 @@ public class OrderItemResponse {
     public void setProductVariantName(String productVariantName) {
         this.productVariantName = productVariantName;
     }
+
 }

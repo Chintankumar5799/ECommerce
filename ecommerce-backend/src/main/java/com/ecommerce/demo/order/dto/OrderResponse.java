@@ -1,5 +1,6 @@
 package com.ecommerce.demo.order.dto;
 
+import java.time.Instant;
 import java.util.List;
 
 public class OrderResponse {
@@ -16,6 +17,7 @@ public class OrderResponse {
     private String transactionId;
     private String address;
     private List<OrderItemResponse> items;
+    public Instant createdAt;
 
     public Long getId() {
         return id;
@@ -112,4 +114,13 @@ public class OrderResponse {
     public void setItems(List<OrderItemResponse> items) {
         this.items = items;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
 }

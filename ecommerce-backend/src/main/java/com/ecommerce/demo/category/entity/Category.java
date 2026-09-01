@@ -23,7 +23,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "category")
-@SQLDelete(sql = "UPDATE category SET deleted=true where id=?")
+@SQLDelete(sql = "UPDATE category SET deleted= true where id=?")
 @SQLRestriction("deleted=false")
 public class Category extends BaseEntity {
 
@@ -31,7 +31,7 @@ public class Category extends BaseEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
 
-	@Column(nullable = false)
+	@Column(nullable = false, unique = true)
 	private String categoryName;
 
 	@OneToMany(mappedBy = "category", cascade = CascadeType.ALL, orphanRemoval = true)

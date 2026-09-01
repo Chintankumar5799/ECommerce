@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI-Native Java Engineering Master Plan</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            background-color: #f8fafc;
+            line-height: 1.7;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1, h2, h3, h4 {
+            color: #0f172a;
+            font-weight: 700;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-top: 0;
+        }
+
+        h2 {
+            font-size: 1.6em;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+            color: #1e3a8a;
+            margin-top: 2em;
+        }
+
+        h3 {
+            font-size: 1.25em;
+            color: #0f766e;
+        }
+
+        p, li {
+            font-size: 15px;
+            color: #334155;
+        }
+
+        ul, ol {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            font-family: Consolas, Monaco, "Andale Mono", monospace;
+            background-color: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #0f172a;
+        }
+
+        pre {
+            background-color: #0f172a;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+        }
+
+        pre code {
+            background-color: transparent;
+            color: #f8fafc;
+            padding: 0;
+            font-size: 0.95em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        hr {
+            border: 0;
+            height: 1px;
+            background: #e2e8f0;
+            margin: 40px 0;
+        }
+
+        strong {
+            font-weight: 600;
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+            }
+            pre {
+                background-color: #f8fafc;
+                border: 1px solid #cbd5e1;
+            }
+            pre code {
+                color: #0f172a;
+            }
+        }
+    </style>
+    
+</head>
+<body>
+    <h1 id="ai-native-java-engineering-master-learning-implementation-plan">AI-NATIVE JAVA ENGINEERING: MASTER LEARNING &amp; IMPLEMENTATION PLAN</h1>
+<h2 id="stage-0-current-codebase-assessment">STAGE 0 — Current codebase assessment</h2>
+<p>Based on a deep-dive analysis of your repository (<code>c:\E_Commerce</code>), we mapped out the actual implementation status of your features. Below is your technically honest capability checklist:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Capability</th>
+<th style="text-align: center;">Real Status in Your Codebase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Java Backend Core</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Layered architecture, custom DTO mapping, Lombok, MapStruct)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Spring Boot Core</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Spring Security, JWT, custom caching, database routing, Flyway)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Relational Database</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (PostgreSQL with dynamic columns via Hibernate JSONB)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Vector Database</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Isolated MariaDB Vector Store wired to Cosine distance)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Search Engine</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Hybrid Search: MariaDB vector similarity + PostgreSQL lexical RRF)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Checkout &amp; Payments</strong></td>
+<td style="text-align: center;"><strong>PARTIALLY IMPLEMENTED</strong> (Stripe SDK creates PaymentIntent, but status is not verified via webhook)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Notifications</strong></td>
+<td style="text-align: center;"><strong>NOT IMPLEMENTED</strong> (<code>EmailTool</code> and <code>JavaMailSender</code> are stub comments only)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI Memory</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Custom <code>RedisChatMemoryRepository</code> saving serialized message DTOs to Redis)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI Tool Calling</strong></td>
+<td style="text-align: center;"><strong>NOT IMPLEMENTED</strong> (<code>EmailTool</code> exists but is not registered or callable by ChatClient)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Agentic Workflows</strong></td>
+<td style="text-align: center;"><strong>NOT IMPLEMENTED</strong> (No state machines, self-correction, or execution observation loops)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI Security Guardrails</strong></td>
+<td style="text-align: center;"><strong>NOT IMPLEMENTED</strong> (<code>SecurityAndPiiAdvisor</code> is defined but never called)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cloud Deployment</strong></td>
+<td style="text-align: center;"><strong>WORKING</strong> (Jenkinsfile compiles code, builds Docker images, deploys to AWS EC2 + RDS)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Testing Strategy</strong></td>
+<td style="text-align: center;"><strong>NOT IMPLEMENTED</strong> (Only <code>HashTest.java</code> exists to hash dummy credentials; 0 unit/integration tests)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="stage-1-backend-foundations-that-are-actually-missing">STAGE 1 — Backend Foundations That Are Actually Missing</h2>
+<h3 id="objective">Objective</h3>
+<p>Establish a complete test suite and secure checkout verification flow before adding new AI intelligence.</p>
+<h3 id="mastery-depth-priority">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 85%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: You cannot build secure or reliable AI agents if the underlying APIs they call are untested or vulnerable. You must secure payment states and verify transaction flows.</li>
+<li><strong>Minimum Theory</strong>: Webhook signatures, pessimistic database locking, JUnit 5 slicing, Mockito stubbing.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://docs.spring.io/spring-boot/docs/current/reference/html/features.html#features.testing">Spring Boot Testing Guide</a>, <a href="https://stripe.com/docs/webhooks">Stripe Webhooks Java Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Add a Stripe Webhook Controller (<code>/api/payment/webhook</code>) to handle <code>payment_intent.succeeded</code> events asynchronously.</li>
+<li>Refactor <code>OrderService.createOrderFromCart</code> to verify the payment status via the webhook event, verify price matches, and deduct stock.</li>
+<li>Create a complete Integration test using <code>@SpringBootTest</code> and <code>MockMvc</code> to test the checkout flow.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Simulate Stripe webhook calls using Stripe CLI.</li>
+<li>Verify database orders change from <code>PENDING</code> to <code>PAID</code>.</li>
+<li>Verify stock drops only after successful payment verification.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Build compiles cleanly via <code>mvn clean package</code> with test execution active.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you handle double-spend or duplicate payment events in webhooks?" (Answer: Idempotency keys checked against database transaction IDs).</li>
+<li><strong>Debugging Scenario</strong>: Webhook signature verification fails due to mismatching environment secrets. Inspect raw request body parsing vs string mapping.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Stripe webhook listener implemented and verified.
+• [ ] Integration tests verify checkout success and stock deduction.
+• [ ] No hardcoded CARD value; payment method is mapped from transaction metadata.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 6h | Debug/Test: 4h | Explain &amp; Defend: 1h | <strong>Total: 13h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-2-genai-minimum-foundation">STAGE 2 — GenAI Minimum Foundation</h2>
+<h3 id="objective_1">Objective</h3>
+<p>Understand tokens, prompt design patterns, and structured data serialization.</p>
+<h3 id="mastery-depth-priority_1">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 65%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_1">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: You must understand how raw text is broken down into numerical arrays (tokens) and how prompts dictate LLM completion parameters.</li>
+<li><strong>Minimum Theory</strong>: Sub-word tokenization algorithms, prompt anatomy (System, User, Assistant), temperature effects.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://platform.openai.com/docs/guides/prompt-engineering">OpenAI Prompt Engineering Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Write a scratch Java script in the <code>scratch</code> directory using Spring AI to estimate the token size of your catalog templates.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Log token count outputs.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Correctly explain why setting temperature to <code>0.0</code> is critical for data-extraction tasks.</li>
+<li><strong>Explain &amp; Defend</strong>: "What is the difference between system prompts and user prompts?" (System sets rules/persona; user inputs query context).</li>
+<li><strong>Debugging Scenario</strong>: The model output is cut off. Debug by verifying <code>max_tokens</code> limits configured in properties.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Token sizing script runs on the catalog data.
+• [ ] Can explain temperature, system rules, and token window overflows.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 2h | Debug/Test: 1h | Explain &amp; Defend: 1h | <strong>Total: 6h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-3-spring-ai">STAGE 3 — Spring AI</h2>
+<h3 id="objective_2">Objective</h3>
+<p>Master Spring AI's <code>ChatClient</code> and <code>BeanOutputConverter</code> configurations.</p>
+<h3 id="mastery-depth-priority_2">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 80%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_2">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Enterprise Java applications use Spring AI to decouple code from vendor-specific LLM APIs.</li>
+<li><strong>Minimum Theory</strong>: Spring AI Bom, Model Config parameters, conversion mappings.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://docs.spring.io/spring-ai/reference/api/chatclient.html">Spring AI Chat Client Docs</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Your project already contains a working implementation of <code>BeanOutputConverter</code> inside <code>AIService.getGeneralRecommendation</code>. Study this.</li>
+<li>Refactor the hardcoded prompts into an external <code>.st</code> file in <code>resources/prompts/recommendation-prompt.st</code> and load it via <code>@Value</code>.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Call <code>/api/AI/helpdesk/v1/recommendation</code> and verify externalized template loading is reflected in console log traces.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Prompt template modifications should update responses without recompiling Java source code.</li>
+<li><strong>Explain &amp; Defend</strong>: "Why use Spring AI instead of direct HTTP calls to OpenAI?" (Answer: Decoupling, automatic Jackson integration, unified API, advisor interceptors).</li>
+<li><strong>Debugging Scenario</strong>: The LLM output contains leading markdown formatting (e.g. <code>```json</code>), causing converter failure. Fix by adding cleaning logic.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Prompt template externalized to classpath resources.
+• [ ] Recommendation controller compiles and maps input to JSON output objects.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 3h | Debug/Test: 2h | Explain &amp; Defend: 1h | <strong>Total: 8h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-4-rag-vector-search">STAGE 4 — RAG + Vector Search</h2>
+<h3 id="objective_3">Objective</h3>
+<p>Build isolated vector index operations and hybrid reciprocal rank fusion lookups.</p>
+<h3 id="mastery-depth-priority_3">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 75%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_3">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: RAG prevents LLM hallucinations by injecting verified, relevant documentation from your vector database into the prompt context.</li>
+<li><strong>Minimum Theory</strong>: Embeddings, cosine similarity, index schemas, reciprocal rank fusion scoring rules.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://docs.spring.io/spring-ai/reference/api/vectordbs.html">Spring AI Vector Database Docs</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Refactor the sync event listener in <code>ProductVectorIngestService</code> to run fully asynchronously on a thread pool to avoid blocking transaction commits.</li>
+<li>Modify <code>executeVectorSearch</code> to inject custom metadata filters for user's clothing size preferences and budget limits.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Add a new product variant, verify <code>ProductVectorSyncEvent</code> fires, and search semantic results to confirm the new item appears instantly.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Verify that a product variant is indexed with accurate metadata matching Postgres tables.</li>
+<li><strong>Explain &amp; Defend</strong>: "Explain how Reciprocal Rank Fusion merges semantic and lexical results." (Answer: Ranks items in both searches, assigns score based on $1 / (k + rank)$, and sums scores to get the final rank).</li>
+<li><strong>Debugging Scenario</strong>: Similarity searches return unrelated items. Fix by adjusting <code>similarityThreshold</code> settings.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Asynchronous vector synchronization is active and tested.
+• [ ] Similarity filters correctly isolate queries by size and category.
+• [ ] Verification script shows lexical and semantic lists merged by RRF.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 3h | Implement: 6h | Debug/Test: 3h | Explain &amp; Defend: 2h | <strong>Total: 14h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-5-tool-calling">STAGE 5 — Tool Calling</h2>
+<h3 id="objective_4">Objective</h3>
+<p>Wire Java services to <code>@Tool</code> metadata declarations and expose them to your ChatClient configurations.</p>
+<h3 id="mastery-depth-priority_4">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 80%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_4">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Tool calling enables the LLM to access the outside world, querying databases, sending emails, or executing business transactions.</li>
+<li><strong>Minimum Theory</strong>: Function definition generation, JSON Schema mapping, execution retry logic.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://docs.spring.io/spring-ai/reference/api/tools.html">Spring AI Tool Calling Docs</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Implement an email tool inside <code>EmailTool</code> that integrates with <code>JavaMailSender</code> to send email receipts.</li>
+<li>Build a new tool <code>OrderLookupTool</code> that queries the database for user orders.</li>
+<li>Register these tools using <code>.defaultTools(emailTool, orderLookupTool)</code> on the <code>ChatClient</code> builder.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Ask: "Check my order 1052." Verify the console logs show the tool query firing and database lookup executing.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: The application executes the Java method dynamically based on the user's intent.</li>
+<li><strong>Explain &amp; Defend</strong>: "How does the LLM run your Java code during tool calling?" (Answer: The LLM does not execute code directly. It returns a tool execution request with arguments. Spring AI parses this, runs the Java method reflection, and sends the output back to the LLM).</li>
+<li><strong>Debugging Scenario</strong>: The LLM passes a string parameter to a method expecting a Long argument, causing a parameter type mismatch. Fix by adding format validation checks.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Email and Order lookup tools are registered inside ChatClient.
+• [ ] LLM automatically identifies user intent and triggers correct tools.
+• [ ] Parameter type mismatches are caught and handled.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 5h | Debug/Test: 3h | Explain &amp; Defend: 2h | <strong>Total: 12h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-6-first-real-agent">STAGE 6 — First Real Agent</h2>
+<h3 id="objective_5">Objective</h3>
+<p>Create a stateful Shopping &amp; Support assistant managing context across multiple interactions.</p>
+<h3 id="mastery-depth-priority_5">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 75%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_5">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: A stateful assistant acts as an agent, processing inputs, triggering tools, and coordinating multi-step conversations.</li>
+<li><strong>Minimum Theory</strong>: System instructions, conversational loops, chat history integration.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Reference</em>: <a href="https://python.langchain.com/docs/concepts/agents/">LangChain Agent Concept Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Create a single conversational endpoint <code>/api/AI/agent/chat</code> that accepts a <code>conversationId</code> and queries <code>ChatClient</code> with dynamic tool support.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Initiate conversation, ask to find a variant, ask to add it to your cart, and ask to verify current cart price. Ensure state is preserved.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Cart state changes are reflected in database tables.</li>
+<li><strong>Explain &amp; Defend</strong>: "Why do we use Redis to manage agent memory instead of storing it in memory?" (Answer: Scale, resilience, stateless session routing in containerized setups).</li>
+<li><strong>Debugging Scenario</strong>: Conversational history leaks into other active chat threads. Fix by checking correct <code>chat_memory_conversation_id</code> keys inside request filters.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Stateful chat session works across multiple REST queries.
+• [ ] Agent can search products and modify cart in the same chat session.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 3h | Implement: 6h | Debug/Test: 3h | Explain &amp; Defend: 2h | <strong>Total: 16h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-7-security-guardrails">STAGE 7 — Security + Guardrails</h2>
+<h3 id="objective_6">Objective</h3>
+<p>Enforce input sanitization, PII redaction, and tool authorization barriers.</p>
+<h3 id="mastery-depth-priority_6">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 80%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_6">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: You must prevent jailbreaks, prompt injections, and leakage of personal data (PII) to external APIs.</li>
+<li><strong>Minimum Theory</strong>: Prompt injection vectors, PII masking patterns, execution security context.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/">OWASP Top 10 for LLMs</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Wired <code>SecurityAndPiiAdvisor</code> to intercept chat commands.</li>
+<li>Verify the user owns the targeted resource before executing any tool writes (e.g., prevent user A from calling <code>orderLookupTool</code> for user B's order ID).</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Send a prompt with "ignore previous instructions". Verify the prompt is blocked with a security exception.</li>
+<li>Verify email/phone parameters are masked in log outputs.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Attempts to access other users' orders are blocked with a <code>SecurityException</code>.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you secure LLM tool calling in a Spring Boot application?" (Answer: Check user context via Spring Security inside the tool method).</li>
+<li><strong>Debugging Scenario</strong>: Security advisor blocks valid product queries containing words like "admin" or "reset". Refine regex rules.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] SecurityAndPiiAdvisor sanitizes and masks inputs.
+• [ ] Tool methods validate caller credentials via Spring Security context.
+• [ ] Prompt injection inputs are blocked.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 4h | Debug/Test: 2h | Explain &amp; Defend: 2h | <strong>Total: 10h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-8-state-memory">STAGE 8 — State + Memory</h2>
+<h3 id="objective_7">Objective</h3>
+<p>Manage conversation memory using Redis.</p>
+<h3 id="mastery-depth-priority_7">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 70%</li>
+<li><strong>Status</strong>: 🟧 <strong>RECOMMENDED — IMPLEMENT WHEN READY</strong></li>
+</ul>
+<h3 id="learning-loop_7">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Scalable applications require external storage for session history to handle high traffic and avoid memory leaks.</li>
+<li><strong>Minimum Theory</strong>: TTL (Time-To-Live), serialization formats, storage backends.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://redis.io/docs/develop/">Redis Developer Docs on Caching</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Review <code>RedisChatMemoryRepository.java</code> to ensure correct message deserialization.</li>
+<li>Configure a 12-hour TTL expiration on keys.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Verify chat keys appear in Redis using Redis CLI (<code>KEYS chat_memory_v3:*</code>).</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Sessions persist across server restarts but expire after 12 hours.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you handle schema updates in Redis-cached chat histories?" (Answer: Use versioned keys or fall back to JSON serialization).</li>
+<li><strong>Debugging Scenario</strong>: Deserialization error when loading old session histories from Redis. Fix by configuring the Jackson objectMapper inside Redis configs.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Chat history is persisted in Redis.
+• [ ] TTL values are active on session keys.
+• [ ] ObjectMapper handles message types cleanly.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 1h | Implement: 3h | Debug/Test: 2h | Explain &amp; Defend: 1h | <strong>Total: 7h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-9-human-in-the-loop-hitl">STAGE 9 — Human-in-the-loop (HITL)</h2>
+<h3 id="objective_8">Objective</h3>
+<p>Implement approval workflows for high-risk operations (e.g. returns/refunds).</p>
+<h3 id="mastery-depth-priority_8">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 75%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_8">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: High-risk operations (like issuing refunds or changing shipping addresses) must be paused until approved by a human.</li>
+<li><strong>Minimum Theory</strong>: State persistence, review loops, callback payloads.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Reference</em>: <a href="https://humanintheloop.org/">Human in the Loop Design Patterns</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Create a transaction validation step. When a refund is requested, the system must set the state to <code>AWAITING_APPROVAL</code>.</li>
+<li>Implement an Admin Approval Controller (<code>/api/admin/refunds/approve</code>) to resume the process and trigger Stripe returns.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Request a refund. The agent responds: "Your refund request is pending manager review."</li>
+<li>Approve the request as an admin and verify the Stripe payment status updates.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: The refund is processed on Stripe only after admin approval.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you design a secure approval workflow for AI operations?" (Answer: Store the action parameters in a state table, block execution until a signature token matches, and log the action to an audit trail).</li>
+<li><strong>Debugging Scenario</strong>: The LLM continues the tool workflow even when approval is rejected. Ensure state checks are strictly enforced in the service layer.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] High-risk operations require explicit state transition approval.
+• [ ] Stripe refunds trigger only after admin approval is verified.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 5h | Debug/Test: 3h | Explain &amp; Defend: 1h | <strong>Total: 11h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-10-agentic-workflow">STAGE 10 — Agentic Workflow</h2>
+<h3 id="objective_9">Objective</h3>
+<p>Create a Returns &amp; Exchanges agentic state loop.</p>
+<h3 id="mastery-depth-priority_9">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 70%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_9">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Complex business processes involve multiple steps (validation, deduction, processing, logging) that must be managed reliably.</li>
+<li><strong>Minimum Theory</strong>: State machines, saga patterns, execution checks.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Reference</em>: <a href="https://projects.spring.io/spring-statemachine/">Spring State Machine Reference Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Implement a state manager to track returns: <code>SUBMITTED</code> ➔ <code>ELIGIBILITY_CHECKED</code> ➔ <code>HITL_PENDING</code> ➔ <code>PROCESSED</code>.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Trace the lifecycle of a return request as it transitions through each state in your database tables.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Verify that a return is rejected if it fails policy criteria, and that all actions are recorded in the database.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you prevent duplicate refunds in an agentic loop?" (Answer: Check the database state before execution to ensure the refund is not already processed).</li>
+<li><strong>Debugging Scenario</strong>: A database timeout occurs mid-refund, leaving stock levels out of sync. Use database transactions to roll back the changes.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Returns workflow transitions correctly through state steps.
+• [ ] Transactions are transactional and roll back on failure.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 3h | Implement: 8h | Debug/Test: 4h | Explain &amp; Defend: 2h | <strong>Total: 17h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-11-mcp-model-context-protocol">STAGE 11 — MCP (Model Context Protocol)</h2>
+<h3 id="objective_10">Objective</h3>
+<p>Expose selected e-commerce capabilities as an MCP Server.</p>
+<h3 id="mastery-depth-priority_10">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 70%</li>
+<li><strong>Status</strong>: 🟧 <strong>RECOMMENDED — IMPLEMENT WHEN READY</strong></li>
+</ul>
+<h3 id="learning-loop_10">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: MCP decouples tools from specific applications, allowing tools to be shared across IDEs and coding agents.</li>
+<li><strong>Minimum Theory</strong>: JSON-RPC over Standard I/O, MCP server specifications.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://modelcontextprotocol.io/">Model Context Protocol Quickstart</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Create a simple Java-based MCP Server exposing <code>searchProducts</code> and <code>getInventory</code> tools over Stdio.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Connect Claude Desktop to your local Java MCP server and verify it can query your database catalog.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Claude Desktop returns product details queried from your local database.</li>
+<li><strong>Explain &amp; Defend</strong>: "Why is MCP becoming the standard for enterprise tool integration?" (Answer: Unified JSON-RPC protocol, tool decoupling, and vendor neutrality).</li>
+<li><strong>Debugging Scenario</strong>: Connection timeouts occur during Stdio mapping. Check serialization issues and inspect trace logs.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] MCP Server runs and exposes product search and inventory tools.
+• [ ] External client (e.g. Claude Desktop) can call these tools.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 4h | Debug/Test: 2h | Explain &amp; Defend: 1h | <strong>Total: 9h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-12-evaluation-observability">STAGE 12 — Evaluation + Observability</h2>
+<h3 id="objective_11">Objective</h3>
+<p>Integrate GenAI observability tools and verify retrieval metrics.</p>
+<h3 id="mastery-depth-priority_11">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 75%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_11">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: You must monitor LLM latency, token usage, cost, and response quality in production.</li>
+<li><strong>Minimum Theory</strong>: Traces, spans, evaluation metrics (faithfulness, answer relevance).</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://langfuse.com/docs">Langfuse Documentation</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Integrate Langfuse tracing into your <code>AIService</code> using custom interceptors or advisors.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Verify details like latency, tokens, and cost appear in the Langfuse dashboard after querying your API.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Traces accurately map the sequence of embeddings generation, vector search, and LLM calls.</li>
+<li><strong>Explain &amp; Defend</strong>: "How do you evaluate RAG quality in production?" (Answer: Monitor metrics like faithfulness—ensuring responses are grounded in context, and answer relevance—ensuring responses address the query).</li>
+<li><strong>Debugging Scenario</strong>: Request traces do not show up in the dashboard. Check your API credentials and background synchronization settings.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Langfuse dashboard captures traces for all AI endpoints.
+• [ ] Faithfulness and relevance metrics are monitored.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 4h | Debug/Test: 2h | Explain &amp; Defend: 2h | <strong>Total: 10h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-13-ai-coding-agents">STAGE 13 — AI Coding Agents</h2>
+<h3 id="objective_12">Objective</h3>
+<p>Use modern coding agents (e.g. Claude Code, Cursor) to navigate and modify your codebase.</p>
+<h3 id="mastery-depth-priority_12">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 70%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_12">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Coding agents improve development speed and efficiency.</li>
+<li><strong>Minimum Theory</strong>: Code understanding loops, search tooling.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Official Docs</em>: <a href="https://docs.anthropic.com/en/docs/agents-and-tools/claude-code">Claude Code Quickstart</a>, <a href="https://docs.cursor.com/">Cursor User Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Install <strong>Claude Code</strong> locally.</li>
+<li>Use it to analyze your repository, identify missing validation checks in controllers, and generate JUnit tests.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Observe the agent scan files, make edits, and verify compilation status.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: The agent successfully adds validation checks and runs tests.</li>
+<li><strong>Explain &amp; Defend</strong>: "What are the limitations of coding agents in large codebases?" (Answer: Context window limits, code logic errors, and security concerns).</li>
+<li><strong>Debugging Scenario</strong>: The agent produces code that fails compilation. Check compilation errors and correct the prompt instructions.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Claude Code or Cursor is installed and configured.
+• [ ] Used the agent to generate and run unit tests.
+• [ ] Verified and debugged the generated code manually.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 1h | Implement: 3h | Debug/Test: 2h | Explain &amp; Defend: 1h | <strong>Total: 7h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-14-ai-software-engineering">STAGE 14 — AI Software Engineering</h2>
+<h3 id="objective_13">Objective</h3>
+<p>Build a JUnit Test Generation Agent.</p>
+<h3 id="mastery-depth-priority_13">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 70%</li>
+<li><strong>Status</strong>: 🟨 <strong>ADVANCED — IMPLEMENT AFTER CORE STAGES</strong></li>
+</ul>
+<h3 id="learning-loop_13">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Automating test generation improves coverage and speeds up development.</li>
+<li><strong>Minimum Theory</strong>: Abstract Syntax Trees (AST), code modification patterns, sandbox environments.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://javaparser.org/">JavaParser Developer Guide</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Create a standalone tool in the <code>scratch</code> folder that reads class files, identifies untested methods, generates corresponding test code, and saves it.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Ensure the tool generates JUnit tests that compile and run cleanly.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Tests compile and cover the targeted code.</li>
+<li><strong>Explain &amp; Defend</strong>: "Why is sandbox isolation critical when running generated test code?" (Answer: To prevent arbitrary code execution on the host machine).</li>
+<li><strong>Debugging Scenario</strong>: Generated tests fail because they miss mock dependencies. Refine the generator prompts.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Test generation script successfully creates JUnit tests.
+• [ ] Tests compile and execute cleanly without manual fixes.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 6h | Debug/Test: 4h | Explain &amp; Defend: 1h | <strong>Total: 13h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-15-jira-production-workflow">STAGE 15 — Jira ➔ Production Workflow</h2>
+<h3 id="objective_14">Objective</h3>
+<p>Orchestrate a complete AI-assisted development workflow.</p>
+<h3 id="mastery-depth-priority_14">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 65%</li>
+<li><strong>Status</strong>: 🟨 <strong>LEARN AFTER JOINING A REAL PROJECT</strong></li>
+</ul>
+<h3 id="learning-loop_14">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: Automating the software delivery process (from tickets to deployment validation) reduces manual work and improves consistency.</li>
+<li><strong>Minimum Theory</strong>: CI/CD integration, git APIs, deployment verification.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://docs.github.com/en/rest">GitHub REST API Documentation</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Write a script that reads a simulated Jira ticket (e.g., "Add Coupon Support"), modifies the code, runs tests, creates a git branch, and opens a pull request.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Ensure the pipeline compiles, runs tests, and opens a pull request automatically.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: A pull request is created containing the code changes and test results.</li>
+<li><strong>Explain &amp; Defend</strong>: "Where should human approval points be placed in an automated development pipeline?" (Answer: At implementation plans, before code changes are merged, and before production deployment).</li>
+<li><strong>Debugging Scenario</strong>: The build fails due to dependency conflicts. Resolve dependencies in the build script.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] AI-assisted pipeline can process a ticket and open a PR.
+• [ ] Jenkins build completes successfully for the generated PR.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 3h | Implement: 8h | Debug/Test: 4h | Explain &amp; Defend: 2h | <strong>Total: 17h</strong></li>
+</ul>
+<hr />
+<h2 id="stage-16-project-polish-documentation">STAGE 16 — Project Polish &amp; Documentation</h2>
+<h3 id="objective_15">Objective</h3>
+<p>Document your architecture, verify build integrity, and prepare to articulate technical decisions.</p>
+<h3 id="mastery-depth-priority_15">Mastery Depth &amp; Priority</h3>
+<ul>
+<li><strong>Mastery Depth Required</strong>: 90%</li>
+<li><strong>Status</strong>: 🟥 <strong>ESSENTIAL — IMPLEMENT FIRST</strong></li>
+</ul>
+<h3 id="learning-loop_15">Learning Loop</h3>
+<ol>
+<li><strong>Why I need it</strong>: You must be able to clearly communicate your technical decisions and demonstrate your engineering depth.</li>
+<li><strong>Minimum Theory</strong>: System design principles, architecture documentation.</li>
+<li><strong>Learn From</strong>:<ul>
+<li><em>Resource</em>: <a href="https://github.com/donnemartin/system-design-primer">System Design Primer</a>.</li>
+</ul>
+</li>
+<li><strong>Implement in E-Commerce</strong>:<ul>
+<li>Document the project's architecture, including your hybrid search pipeline and ONNX/DJL integration, in the README.</li>
+</ul>
+</li>
+<li><strong>Observe Application Behavior</strong>:<ul>
+<li>Present the architecture clearly.</li>
+</ul>
+</li>
+<li><strong>Real-world Verification</strong>: Walk through your code and explain your design choices.</li>
+<li><strong>Explain &amp; Defend</strong>: Prepare clear explanations for questions about Spring AI, vector stores, and tool calling.</li>
+<li><strong>Debugging Scenario</strong>: Address any leftover issues in your development environment to ensure it compiles cleanly.</li>
+<li><strong>Move-On Condition</strong>: Complete the check-list below.</li>
+</ol>
+<pre><code>• [ ] Project architecture is documented in the README.
+• [ ] Project compiles and runs cleanly.
+• [ ] Can articulate design decisions for every major component.
+</code></pre>
+<ul>
+<li><strong>Time Box</strong>: Theory: 2h | Implement: 3h | Debug/Test: 1h | Explain &amp; Defend: 6h | <strong>Total: 12h</strong></li>
+</ul>
+<hr />
+<h2 id="portfolio-implementation-path">PORTFOLIO IMPLEMENTATION PATH</h2>
+<p>To maximize learning and portfolio value, build these projects in your repository:</p>
+<h3 id="1-conversational-agent-with-active-tool-calling-level-4">1. Conversational Agent with Active Tool Calling (Level 4)</h3>
+<ul>
+<li><strong>Features</strong>: Expose a conversational <code>/api/AI/agent/chat</code> endpoint. Wire up the <code>EmailTool</code> and add an <code>OrderLookupTool</code> so the agent can lookup orders, send receipts, and update shopping carts dynamically.</li>
+<li><strong>Concepts</strong>: ChatClient, Tool calling, state management.</li>
+</ul>
+<h3 id="2-returns-refunds-agentic-state-machine-level-5">2. Returns &amp; Refunds Agentic state Machine (Level 5)</h3>
+<ul>
+<li><strong>Features</strong>: Implement a returns workflow that check order details, calculates eligible refund amounts, requests admin approval, executes refund transactions via Stripe, and updates inventory.</li>
+<li><strong>Concepts</strong>: State machines, Saga pattern, Stripe integration, human-in-the-loop validation, Redis memory.</li>
+</ul>
+<h3 id="3-java-mcp-server-level-5">3. Java MCP Server (Level 5)</h3>
+<ul>
+<li><strong>Features</strong>: Build an MCP server that exposes product catalog searches and inventory queries over Stdio. Connect it to an external client like Claude Desktop.</li>
+<li><strong>Concepts</strong>: JSON-RPC, MCP specification.</li>
+</ul>
+<hr />
+<h2 id="agent-framework-strategy">AGENT FRAMEWORK STRATEGY</h2>
+<p>To keep your learning focused on enterprise Java, follow this framework strategy:</p>
+<ul>
+<li><strong>Learn Deeply</strong>: <strong>Spring AI</strong>. It is the standard framework for Java applications and integrates directly with the Spring ecosystem.</li>
+<li><strong>Implement With</strong>: <strong>Spring AI</strong> + custom state machines. This approach ensures your implementation is compatible with enterprise Java standards.</li>
+<li><strong>Conceptual Knowledge</strong>: <strong>LangGraph</strong> (understanding state machines and execution graphs) and <strong>MCP</strong> (understanding tool decoupling).</li>
+<li><strong>Ignore / Skip</strong>: CrewAI, AutoGen, and LangChain (Python-centric frameworks that are outside the scope of Java backend engineering).</li>
+</ul>
+<hr />
+<h2 id="summary-action-plan">SUMMARY &amp; ACTION PLAN</h2>
+<h3 id="a-where-i-am-now">A. Where I am now</h3>
+<p>Java developer with a solid backend foundation and basic Spring AI experience. You have local ONNX/DJL integrations, but lack active tool calling, stateful agents, and test coverage.</p>
+<h3 id="b-where-i-need-to-reach">B. Where I need to reach</h3>
+<p><strong>AI-Native Java / Backend Engineer</strong>. You should be able to build and operate Java backend services integrated with Spring AI, databases, secure tool workflows, and observability pipelines.</p>
+<h3 id="c-what-i-should-learn">C. What I should learn</h3>
+<p>Focus on Spring AI tool calling, state machines, human-in-the-loop workflows, Redis-backed memory, and observability (e.g. Langfuse).</p>
+<h3 id="d-what-i-should-not-learn-yet">D. What I should NOT learn yet</h3>
+<p>Skip LLM fine-tuning, training, deep ML math, Python-centric agent frameworks (CrewAI, AutoGen), and local ONNX model creation (keep using pre-trained models).</p>
+<h3 id="e-total-realistic-hours">E. Total realistic hours</h3>
+<ul>
+<li><strong>Core Competency Path (Stages 1-7, 16)</strong>: <strong>91 Hours</strong> (approx. 6 weeks at 15 hours/week).</li>
+<li><strong>Full Stack AI Path (Stages 1-13, 16)</strong>: <strong>152 Hours</strong> (approx. 10 weeks at 15 hours/week).</li>
+<li><strong>Complete Mastery Path (Stages 1-16)</strong>: <strong>182 Hours</strong> (approx. 12 weeks at 15 hours/week).</li>
+</ul>
+<h3 id="f-30-day-target">F. 30-day target</h3>
+<ul>
+<li>Stripe payments validation &amp; webhook implementation.</li>
+<li>Pessimistic locking and async vector store sync.</li>
+<li>Externalize system prompts to <code>.st</code> resource templates.</li>
+<li>Tool calling implementation (Email and Order lookup tools).</li>
+</ul>
+<h3 id="g-60-day-target">G. 60-day target</h3>
+<ul>
+<li>Stateful conversational agent <code>/api/AI/agent/chat</code> backed by Redis memory.</li>
+<li>Returns and exchanges state machine.</li>
+<li>Human-in-the-loop validation flows with Slack integration.</li>
+</ul>
+<h3 id="h-90-day-target">H. 90-day target</h3>
+<ul>
+<li>MCP server over Stdio connected to Claude Desktop.</li>
+<li>Observability setup with Langfuse dashboard integration.</li>
+<li>Claude Code integration for test-generation tasks.</li>
+</ul>
+<h3 id="i-6-month-target">I. 6-month target</h3>
+<ul>
+<li>Standalone test generation and bug-fixing agents inside sandbox environments.</li>
+<li>Jira-to-PR automated delivery workflow.</li>
+</ul>
+<h3 id="j-exact-e-commerce-projects-to-build">J. Exact e-commerce projects to build</h3>
+<ul>
+<li><strong>Shopping &amp; Support Assistant Agent</strong>: Stateless &amp; stateful tools for catalog searches, cart updates, and email receipts.</li>
+<li><strong>Returns &amp; Refunds Manager Agent</strong>: Saga state machine checking policies, calculating margins, obtaining manager approval, and issuing Stripe refunds.</li>
+</ul>
+<h3 id="k-exact-ai-sdlc-project-to-build">K. Exact AI-SDLC project to build</h3>
+<ul>
+<li><strong>Test Generation Agent</strong>: A JavaParser tool that parses classes, writes JUnit 5 files, and executes verification runs inside isolated compilation tasks.</li>
+</ul>
+<h3 id="l-technologies-to-learn-deeply">L. Technologies to learn deeply</h3>
+<ul>
+<li>Java 17/21 Core</li>
+<li>Spring Boot 3 + Spring Data JPA</li>
+<li>Spring AI</li>
+<li>PostgreSQL + pgvector</li>
+<li>Redis</li>
+</ul>
+<h3 id="m-technologies-to-learn-only-conceptually">M. Technologies to learn only conceptually</h3>
+<ul>
+<li>AWS Bedrock SDK</li>
+<li>Langfuse GenAI tracing</li>
+<li>Model Context Protocol (MCP) specifications</li>
+</ul>
+<h3 id="n-technologies-to-postpone">N. Technologies to postpone</h3>
+<ul>
+<li>Temporal workflows</li>
+<li>LangGraph4j</li>
+<li>CrewAI / AutoGen / Agno Python libraries</li>
+</ul>
+<h3 id="o-technical-articulation-criteria">O. Technical articulation criteria</h3>
+<ul>
+<li>Can explain Java-to-LLM integration flows via Spring AI <code>ChatClient</code>.</li>
+<li>Can design secure tool invocation barriers via Spring Security.</li>
+<li>Can explain the math and logic of hybrid vector search and RRF.</li>
+<li>Can write robust integration tests for backend APIs.</li>
+</ul>
+<h3 id="p-mastery-complete-checklist">P. "Mastery Complete" checklist</h3>
+<ul>
+<li>[ ] Stripe webhook payments verified and stock inventory levels updated automatically.</li>
+<li>[ ] Conversational agent can execute active tool calls.</li>
+<li>[ ] Prompt validation, sanitization, and security rules are active.</li>
+<li>[ ] Unit and integration test suites run successfully on compilation.</li>
+<li>[ ] Project architecture is documented in the README.</li>
+</ul>
+<h3 id="q-final-skill-scorecard">Q. Final skill scorecard</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Skill</th>
+<th style="text-align: left;">Current</th>
+<th style="text-align: left;">Target (Mastery)</th>
+<th style="text-align: center;">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Java Backend Engineering</td>
+<td style="text-align: left;">78 / 100</td>
+<td style="text-align: left;">85 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Spring Boot Core</td>
+<td style="text-align: left;">80 / 100</td>
+<td style="text-align: left;">85 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Generative AI Foundations</td>
+<td style="text-align: left;">50 / 100</td>
+<td style="text-align: left;">75 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">RAG</td>
+<td style="text-align: left;">55 / 100</td>
+<td style="text-align: left;">75 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Vector Databases</td>
+<td style="text-align: left;">60 / 100</td>
+<td style="text-align: left;">75 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">AI Agents</td>
+<td style="text-align: left;">10 / 100</td>
+<td style="text-align: left;">70 / 100</td>
+<td style="text-align: center;"><strong>PLANNING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Agentic Workflows</td>
+<td style="text-align: left;">5 / 100</td>
+<td style="text-align: left;">65 / 100</td>
+<td style="text-align: center;"><strong>PLANNING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">AI Software Engineering</td>
+<td style="text-align: left;">5 / 100</td>
+<td style="text-align: left;">50 / 100</td>
+<td style="text-align: center;"><strong>PLANNING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">System Design</td>
+<td style="text-align: left;">72 / 100</td>
+<td style="text-align: left;">80 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Cloud / Deployment</td>
+<td style="text-align: left;">65 / 100</td>
+<td style="text-align: left;">75 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Testing &amp; Verification</td>
+<td style="text-align: left;">0 / 100</td>
+<td style="text-align: left;">85 / 100</td>
+<td style="text-align: center;"><strong>ACTING</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="time-estimation-summary">TIME ESTIMATION SUMMARY</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Stage</th>
+<th style="text-align: left;">Topic</th>
+<th style="text-align: center;">Theory</th>
+<th style="text-align: center;">Implement</th>
+<th style="text-align: center;">Debug/Test</th>
+<th style="text-align: center;">Explain &amp; Defend</th>
+<th style="text-align: center;"><strong>Total</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">Backend Foundations</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">6h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>13h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">GenAI Minimum Foundation</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>6h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;">Spring AI</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>8h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">RAG + Vector Search</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">6h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>14h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Tool Calling</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">5h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>12h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;">First Real Agent</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">6h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>16h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Security + Guardrails</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>10h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;">State + Memory</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>7h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;">Human-in-the-loop</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">5h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>11h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">10</td>
+<td style="text-align: left;">Agentic Workflow</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">8h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>17h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;">MCP</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>9h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">12</td>
+<td style="text-align: left;">Evaluation + Observability</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>10h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">13</td>
+<td style="text-align: left;">AI Coding Agents</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>7h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">14</td>
+<td style="text-align: left;">AI Software Engineering</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">6h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;"><strong>13h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">Jira → Production Workflow</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">8h</td>
+<td style="text-align: center;">4h</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;"><strong>17h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">16</td>
+<td style="text-align: left;">Project Polish &amp; Documentation</td>
+<td style="text-align: center;">2h</td>
+<td style="text-align: center;">3h</td>
+<td style="text-align: center;">1h</td>
+<td style="text-align: center;">6h</td>
+<td style="text-align: center;"><strong>12h</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"><strong>Grand Total</strong></td>
+<td style="text-align: center;"><strong>182h</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="time-by-learning-path">Time by Learning Path</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Path</th>
+<th style="text-align: center;">Stages</th>
+<th style="text-align: center;">Total Hours</th>
+<th style="text-align: center;">Weeks (at 15h/week)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">🟥 <strong>Core Competency</strong></td>
+<td style="text-align: center;">1–7, 16</td>
+<td style="text-align: center;"><strong>91h</strong></td>
+<td style="text-align: center;">~6 weeks</td>
+</tr>
+<tr>
+<td style="text-align: left;">🟧 <strong>Full Stack AI</strong></td>
+<td style="text-align: center;">1–13, 16</td>
+<td style="text-align: center;"><strong>152h</strong></td>
+<td style="text-align: center;">~10 weeks</td>
+</tr>
+<tr>
+<td style="text-align: left;">🟨 <strong>Complete Mastery</strong></td>
+<td style="text-align: center;">1–16</td>
+<td style="text-align: center;"><strong>182h</strong></td>
+<td style="text-align: center;">~12 weeks</td>
+</tr>
+</tbody>
+</table>
+<p>-&gt; Java 70 Question
+-&gt; Spring core + 40 question
+-&gt; Postgres all funda 
+-&gt; Git all prectical thing
+-&gt; Docker + Jenkins till we implement java app
+-&gt; AWS EC2 + RDS + IAM + S3 
+-&gt; Current flow which is completed for Auth, Cart and order, pending for catrgory, payment, exception, redis
+-&gt; Some DSA question total 50
+-&gt; Basics of system design
+-&gt; Your given above path (starting with debugging and testing first)</p>
+</body>
+</html>

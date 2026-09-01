@@ -147,10 +147,11 @@ public class ProductController {
 
 	}
 
+	@PreAuthorize("hasRole('SELLER') or hasRole('ADMIN')")
 	@DeleteMapping("/v1/removeProduct")
-	public ResponseEntity<String> removeProduct(@RequestParam Long productId) {
+	public ResponseEntity<String> removeProduct(@RequestParam Long productId, @AuthenticationPrincipal CustomUserPrincipal principal) {
 
-		String remove = productService.removeProducts(productId);
+		String remove = productService.removeProducts(productId, principal.getUserId(), principal.getAuthorities());
 		log.info("Removing listed Product");
 		return ResponseEntity.status(HttpStatus.OK).body(remove);
 	}

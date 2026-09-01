@@ -1,5 +1,6 @@
 package com.ecommerce.demo.order.entity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.ecommerce.demo.auth.entity.BaseEntity;
@@ -20,6 +21,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import com.ecommerce.demo.order.entity.OrderStatus;
+import com.ecommerce.demo.payment.entity.PaymentTransaction;
 
 @Entity
 @Table(name = "orders")
@@ -43,15 +45,18 @@ public class Order extends BaseEntity {
 	private Long discountAmount;
 	private Long shippingCharge;
 
-	@Enumerated(EnumType.STRING)
-	private PaymentMethod paymentMethod; // CARD, UPI, COD
-	private String transactionId;
+	// @Enumerated(EnumType.STRING)
+	// private PaymentMethod paymentMethod; // CARD, UPI, COD
+	// private String transactionId;
 
 	// private Long shippingAddressId;
 
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
 	@JsonIgnore
 	private List<OrderItem> items;
+
+	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+	private List<PaymentTransaction> paymentTransactions = new ArrayList<>();
 
 	private String address;
 
@@ -119,22 +124,6 @@ public class Order extends BaseEntity {
 		this.shippingCharge = shippingCharge;
 	}
 
-	public PaymentMethod getPaymentMethod() {
-		return paymentMethod;
-	}
-
-	public void setPaymentMethod(PaymentMethod paymentMethod) {
-		this.paymentMethod = paymentMethod;
-	}
-
-	public String getTransactionId() {
-		return transactionId;
-	}
-
-	public void setTransactionId(String transactionId) {
-		this.transactionId = transactionId;
-	}
-
 	public List<OrderItem> getItems() {
 		return items;
 	}
@@ -149,6 +138,14 @@ public class Order extends BaseEntity {
 
 	public void setAddress(String address) {
 		this.address = address;
+	}
+
+	public List<PaymentTransaction> getPaymentTransactions() {
+		return paymentTransactions;
+	}
+
+	public void setPaymentTransactions(List<PaymentTransaction> paymentTransactions) {
+		this.paymentTransactions = paymentTransactions;
 	}
 
 	@Override

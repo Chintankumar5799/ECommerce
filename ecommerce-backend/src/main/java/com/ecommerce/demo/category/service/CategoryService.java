@@ -34,6 +34,11 @@ public class CategoryService {
 	}
 
 	public CategoryResponse addCategory(String categoryName) {
+
+		if (categoryRepository.findByCategoryNameIgnoreCase(categoryName).isPresent()) {
+			throw new RuntimeException("Category '" + categoryName + "' already exists");
+		}
+
 		Category category = new Category();
 		category.setCategoryName(categoryName);
 		log.info("Saving new category to DB");

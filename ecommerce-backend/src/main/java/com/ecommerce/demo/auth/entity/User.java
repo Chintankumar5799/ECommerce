@@ -70,6 +70,9 @@ public class User extends BaseEntity {
 	@Column(name = "status", nullable = false)
 	private UserStatus status = UserStatus.PENDING;
 
+	@Column(name = "stripe_customer_id", unique = true)
+	private String stripeCustomerId;
+
 	public Long getId() {
 		return id;
 	}
@@ -205,6 +208,14 @@ public class User extends BaseEntity {
 		} else if (!id.equals(other.id))
 			return false;
 		return true;
+	}
+
+	public String getStripeCustomerId() {
+		return stripeCustomerId;
+	}
+
+	public void setStripeCustomerId(String stripeCustomerId) {
+		this.stripeCustomerId = stripeCustomerId;
 	}
 
 }

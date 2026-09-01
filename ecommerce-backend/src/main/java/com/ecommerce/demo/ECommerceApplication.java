@@ -19,7 +19,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 @EnableJpaAuditing
 @EnableMethodSecurity
 @EnableRetry // for retrying
-@EnableAsync // for mail
+@EnableAsync // for mail and refund
 @EnableCaching // for redis
 // @MapperScan("com.ecommerce.demo.category.dao")
 public class ECommerceApplication {

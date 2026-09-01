@@ -10,6 +10,8 @@ public class AppConstants {
      // Buyer role
      public static final String ROLE_BUYER = "BUYER";
      public static final String ROLE_SELLER = "SELLER";
-     public static final String ROLE_ADMIN="ADMIN";
+     public static final String ROLE_ADMIN = "ADMIN";
+
+     public static final int MAX_CART_LIMIT = 10;
 
 }

@@ -12,19 +12,19 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.ecommerce.demo.cart.entity.Cart;
+import com.ecommerce.demo.cart.entity.CartStatus;
 
 @Repository
 public interface CartRepository extends JpaRepository<Cart, Long> {
 	@Query("Select e from Cart e where e.user.id = :userId AND e.variant.variantId = :variantId")
 	Optional<Cart> findCartByUserIdAndVariantId(@Param("userId") Long userId, @Param("variantId") Long variantId);
 
-	Page<Cart> findByUserId(Long userId, Pageable pageable);
+	Page<Cart> findByUserIdAndStatus(Long userId, CartStatus status, Pageable pageable);
 
-	List<Cart> findAllByUserId(Long userId);
+	List<Cart> findAllByUserIdAndStatus(Long userId, CartStatus status);
 
 	void deleteByUserIdAndVariantVariantId(Long userId, Long variantId);
 
-	// atomic query
 	// atomic query
 	@Modifying
 	@Query("UPDATE Cart c SET c.quantity=c.quantity+:quantity WHERE c.user.id=:userId AND c.variant.variantId=:variantId AND c.status=:status")

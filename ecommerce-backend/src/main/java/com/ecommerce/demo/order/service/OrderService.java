@@ -1,14 +1,17 @@
 package com.ecommerce.demo.order.service;
 
+import java.nio.file.AccessDeniedException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ecommerce.demo.auth.entity.Address;
 import com.ecommerce.demo.auth.entity.User;
 import com.ecommerce.demo.auth.repository.UserRepository;
 import com.ecommerce.demo.cart.entity.Cart;
@@ -17,6 +20,7 @@ import com.ecommerce.demo.cart.repository.CartRepository;
 import com.ecommerce.demo.category.entity.Product;
 import com.ecommerce.demo.category.entity.ProductVariants;
 import com.ecommerce.demo.category.repository.ProductRepository;
+import com.ecommerce.demo.category.repository.ProductVariantsRepository;
 import com.ecommerce.demo.exception.EmailNotVerifiedException;
 import com.ecommerce.demo.exception.ResourceNotFoundException;
 import com.ecommerce.demo.order.dto.OrderItemResponse;
@@ -26,31 +30,40 @@ import com.ecommerce.demo.order.entity.OrderItem;
 import com.ecommerce.demo.order.entity.OrderStatus;
 import com.ecommerce.demo.order.entity.PaymentMethod;
 import com.ecommerce.demo.order.entity.PaymentStatus;
+import com.ecommerce.demo.order.event.OrderCancelledEvent;
+import com.ecommerce.demo.order.event.OrderPlacedEvent;
 import com.ecommerce.demo.order.repository.OrderItemRepository;
 import com.ecommerce.demo.order.repository.OrderRepository;
+import com.ecommerce.demo.payment.entity.PaymentTransaction;
+import com.ecommerce.demo.payment.repository.PaymentTransactionRepository;
 
 @Service
 public class OrderService {
 
 	private final CartRepository cartRepository;
-	private final ProductRepository productRepository;
+	private final ProductVariantsRepository productVariantsRepository;
 	private final OrderRepository orderRepository;
 	private final OrderItemRepository orderItemRepository;
 	private final UserRepository userRepository;
+	private final ApplicationEventPublisher eventPublisher;
+	private final PaymentTransactionRepository paymentTransactionRepository;
 
 	private final static Logger log = LoggerFactory.getLogger(OrderService.class);
 
-	public OrderService(CartRepository cartRepository, ProductRepository productRepository,
-			OrderRepository orderRepository, OrderItemRepository orderItemRepository, UserRepository userRepository) {
+	public OrderService(CartRepository cartRepository, ProductVariantsRepository productVariantsRepository,
+			OrderRepository orderRepository, OrderItemRepository orderItemRepository, UserRepository userRepository,
+			ApplicationEventPublisher eventPublisher, PaymentTransactionRepository paymentTransactionRepository) {
 		this.cartRepository = cartRepository;
-		this.productRepository = productRepository;
+		this.productVariantsRepository = productVariantsRepository;
 		this.orderRepository = orderRepository;
 		this.orderItemRepository = orderItemRepository;
 		this.userRepository = userRepository;
+		this.eventPublisher = eventPublisher;
+		this.paymentTransactionRepository = paymentTransactionRepository;
 	}
 
 	@org.springframework.transaction.annotation.Transactional
-	public void createOrderFromCart(Long userId, String id) {
+	public void createOrderFromCart(Long userId, String id, PaymentMethod paymentMethod) {
 
 		User user = userRepository.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("User not found with id :" + userId));
@@ -61,34 +74,30 @@ public class OrderService {
 					"Your email address is not verified. Pleqase verify your email before placing an order.");
 		}
 
-		List<Cart> allItems = cartRepository.findAllByUserId(userId);
+		List<Cart> items = cartRepository.findAllByUserIdAndStatus(userId, CartStatus.CART);
 		Long subTotal = 0L;
 		Long baseSubTotal = 0L;
 
 		log.info("create order from cart with payment intent id: {} ", id);
-		// ONLY get items that are actually in the Cart (ignore Wishlist!)
-		List<Cart> cartItems = new ArrayList<>();
-		for (Cart c : allItems) {
-			if (CartStatus.CART.equals(c.getStatus())) {
-				cartItems.add(c);
-			}
-		}
 
 		// 2. Prevent creating orders for empty carts
-		if (cartItems.isEmpty()) {
-			return; // Nothing to buy!
+		if (items.isEmpty()) {
+			throw new ResourceNotFoundException("Your cart is empty. Add items before placing an order.");
 		}
 
 		// 3. Create and save the parent Order first (so order has an ID for order
 		// items)
 		Order order = new Order();
 		order.setUser(user);
-		order.setTransactionId(id);
 		order.setOrderStatus(OrderStatus.PLACED); // PLACED, SHIPPED, DELIVERED
-		order.setPaymentMethod(PaymentMethod.CARD); // CARD, UPI, COD
 		order.setPaymentStatus(PaymentStatus.PAID); // PAID, FAILED, PENDING
-		if (user.getAddress() != null && !user.getAddress().isEmpty()) {
-			order.setAddress(user.getAddress().get(0).toString());
+
+		Address shippingAddress = user.getAddress().stream()
+				.filter(Address::isDefault)
+				.findFirst()
+				.orElseGet(() -> user.getAddress().isEmpty() ? null : user.getAddress().get(0));
+		if (shippingAddress != null) {
+			order.setAddress(shippingAddress.toString());
 		} else {
 			order.setAddress("Customer Address");
 		}
@@ -97,18 +106,37 @@ public class OrderService {
 		order.setDiscountAmount(0L);
 		order.setShippingCharge(0L);
 		order = orderRepository.save(order);
+
+		PaymentTransaction transaction = new PaymentTransaction();
+		transaction.setOrder(order);
+		transaction.setStripePaymentIntentId(id);
+		transaction.setAmount(order.getTotalAmount());
+		transaction.setPaymentMethod(paymentMethod);
+		transaction.setStatus(PaymentStatus.PENDING);
+		transaction.setCurrency("usd");
+
+		paymentTransactionRepository.save(transaction);
+
 		log.info("Order details is saved in Database.");
 
-		for (Cart c : cartItems) {
+		List<OrderItem> orderItemList = new ArrayList<>();
+		for (Cart c : items) {
 			OrderItem orderItem = new OrderItem();
 			orderItem.setProductVariantName(c.getVariant().getProduct().getProductName());
 
+			ProductVariants variant = c.getVariant();
+			long newStock = variant.getQuantity() - c.getQuantity();
+			if (newStock < 0) {
+				throw new ResourceNotFoundException("Not Enough stock " + variant.getProduct().getProductName());
+			}
+
+			variant.setQuantity(newStock);
+
 			Product product = new Product();
-			ProductVariants variant = new ProductVariants();
 
 			product.setId(c.getVariant().getProduct().getId());
-			variant.setVariantId(c.getVariant().getVariantId());
 
+			c.getVariant().getProduct();
 			orderItem.setProduct(product);
 			orderItem.setVariant(variant);
 			orderItem.setQuantity(c.getQuantity());
@@ -119,6 +147,7 @@ public class OrderService {
 				unitPrice = c.getVariant().getPrice();
 			}
 
+			variant.setQuantity(newStock);
 			Long totalItemPrice = c.getQuantity() * unitPrice;
 			orderItem.setTotalPrice(totalItemPrice);
 			orderItem.setPrice(unitPrice);
@@ -130,61 +159,9 @@ public class OrderService {
 				originalPrice = unitPrice;
 			}
 			baseSubTotal += c.getQuantity() * originalPrice;
-
-			orderItemRepository.save(orderItem);
-
+			orderItemList.add(orderItem);
 		}
-		// if (cartItems.isEmpty()) {
-		// return; // Nothing to buy!
-		// }
-
-		// Optional<User> user = userRepository.findById(userId);
-
-		// Order order = new Order();
-		// order.setUserId(userId);
-
-		// order.setTransactionId(id);
-		// order.setOrderStatus("PLACED"); // PLACED, SHIPPED, DELIVERED
-		// order.setPaymentMethod("CARD"); // CARD, UPI, COD
-		// order.setPaymentStatus("PAID"); // PAID, FAILED, PENDING
-
-		// order.setAddress(user.get().getAddress().toString()); // Usually comes from
-		// Checkout Form
-		// order.setTotalAmount(0L);
-		// order.setTaxAmount(0L);
-		// order.setDiscountAmount(0L);
-		// order.setShippingCharge(0L);
-
-		// order = orderRepository.save(order);
-		// log.info("Order details is saved in Database.");
-		// Long grandTotalPrice = 0L;
-
-		// for (Cart c : cartItems) {
-
-		// OrderItem orderItem = new OrderItem();
-
-		// orderItem.setProductVariantName(c.getVariant().getProduct().getProductName());
-		// // c.getVariant().getVariantAttributes();
-
-		// Product p = new Product();
-		// ProductVariants pv = new ProductVariants();
-
-		// p.setId(c.getVariant().getProduct().getId());
-		// pv.setVariantId(c.getVariant().getVariantId());
-
-		// orderItem.setVariant(pv);
-		// orderItem.setProduct(p);
-		// orderItem.setQuantity(c.getQuantity());
-		// orderItem.setOrder(order);
-
-		// Long totalItemPrice = c.getQuantity() * c.getVariant().getOfferPrice();
-		// orderItem.setTotalPrice(totalItemPrice);
-		// orderItem.setPrice(c.getVariant().getOfferPrice());
-
-		// grandTotalPrice += totalItemPrice;
-		// orderItemRepository.save(orderItem);
-
-		// }
+		orderItemRepository.saveAll(orderItemList);
 
 		Long discountAmount = baseSubTotal - subTotal;
 		Long shippingCharge = (long) (subTotal * 0.01);
@@ -198,7 +175,9 @@ public class OrderService {
 		order.setTaxAmount(taxAmount);
 		orderRepository.save(order);
 
-		cartRepository.deleteAll(cartItems);
+		// Public event after order is saved
+		eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), user.getEmail()));
+		cartRepository.deleteAll(items);
 
 	}
 
@@ -227,19 +206,31 @@ public class OrderService {
 
 		log.info("Order id is found for {} ", orderList);
 
+		if (orderList.isEmpty()) {
+			log.info("No order history found for userId: {}", userId);
+		}
+
 		for (Order order : orderList) {
 			OrderResponse orderResponse = new OrderResponse();
+			orderResponse.setId(order.getId());
 			orderResponse.setAddress(order.getAddress());
 			orderResponse.setOrderStatus(order.getOrderStatus() != null ? order.getOrderStatus().name() : null);
-			orderResponse.setPaymentMethod(order.getPaymentMethod() != null ? order.getPaymentMethod().name() : null);
+			String paymentMethod = null;
+			String transactionId = null;
+			if (order.getPaymentTransactions() != null && !order.getPaymentTransactions().isEmpty()) {
+				com.ecommerce.demo.payment.entity.PaymentTransaction pt = order.getPaymentTransactions().get(order.getPaymentTransactions().size() - 1);
+				paymentMethod = pt.getPaymentMethod() != null ? pt.getPaymentMethod().name() : null;
+				transactionId = pt.getStripePaymentIntentId();
+			}
+			orderResponse.setPaymentMethod(paymentMethod);
 			orderResponse.setPaymentStatus(order.getPaymentStatus() != null ? order.getPaymentStatus().name() : null);
 			orderResponse.setTotalAmount(order.getTotalAmount());
-			orderResponse.setTransactionId(order.getTransactionId());
+			orderResponse.setTransactionId(transactionId);
 
 			orderResponse.setDiscountAmount(order.getDiscountAmount());
 			orderResponse.setShippingCharge(order.getShippingCharge());
 			orderResponse.setTaxAmount(order.getTaxAmount());
-
+			orderResponse.setCreatedAt(order.getCreatedAt());
 			orderResponseList.add(orderResponse);
 
 		}
@@ -248,6 +239,16 @@ public class OrderService {
 	}
 
 	public List<OrderItemResponse> orderHistoryByOrderId(Long userId, Long orderId) {
+
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+		if (!order.getUser().getId().equals(userId)) {
+			throw new ResourceNotFoundException("Order not found with id: " + orderId);
+			// Don't say "not your order" — that reveals the order exists (security
+			// risk)
+		}
+
 		List<OrderItem> orderItems = orderItemRepository.findByOrderId(orderId);
 		List<OrderItemResponse> orderItemResponseList = new ArrayList<>();
 		log.info("Got details for orderId {}", orderId);
@@ -271,12 +272,42 @@ public class OrderService {
 		Order order = orderRepository.findById(orderId)
 				.orElseThrow(() -> new ResourceNotFoundException("No order found"));
 
-		order.setOrderStatus(OrderStatus.valueOf(orderStatus.toUpperCase()));
+		OrderStatus newStatus = OrderStatus.valueOf(orderStatus.toUpperCase());
+		OrderStatus currentStatus = order.getOrderStatus();
+
+		// Validate transition
+		if (currentStatus == OrderStatus.DELIVERED) {
+			throw new IllegalStateException("Cannot change status of a delivered order");
+		}
+		if (currentStatus == OrderStatus.CANCELLED) {
+			throw new IllegalStateException("Cannot change status of a cancelled order");
+		}
+
+		// Allowed transitions
+
+		if (currentStatus == OrderStatus.PLACED) {
+			if (newStatus != OrderStatus.SHIPPED && newStatus != OrderStatus.CANCELLED) {
+				throw new IllegalStateException("Invalid status transition from PLACED to " + newStatus);
+			}
+		}
+
+		if (currentStatus == OrderStatus.SHIPPED) {
+			if (newStatus != OrderStatus.DELIVERED && newStatus != OrderStatus.CANCELLED) {
+				throw new IllegalStateException("Invalid status transition from SHIPPED to " + newStatus);
+			}
+
+		}
+
+		order.setOrderStatus(newStatus);
 		orderRepository.save(order);
+
+		// order.setOrderStatus(OrderStatus.valueOf(orderStatus.toUpperCase()));
+		// orderRepository.save(order);
 		log.info("Order status is saved in {}", orderStatus);
 
 		OrderResponse orderResponse = new OrderResponse();
 		orderResponse.setOrderStatus(order.getOrderStatus() != null ? order.getOrderStatus().name() : null);
+		orderResponse.setCreatedAt(order.getCreatedAt());
 
 		return orderResponse;
 	}
@@ -290,14 +321,91 @@ public class OrderService {
 			OrderResponse orderResponse = new OrderResponse();
 			orderResponse.setAddress(order.getAddress());
 			orderResponse.setOrderStatus(order.getOrderStatus() != null ? order.getOrderStatus().name() : null);
-			orderResponse.setPaymentMethod(order.getPaymentMethod() != null ? order.getPaymentMethod().name() : null);
 			orderResponse.setPaymentStatus(order.getPaymentStatus() != null ? order.getPaymentStatus().name() : null);
 			orderResponse.setTotalAmount(order.getTotalAmount());
-			orderResponse.setTransactionId(order.getTransactionId());
+
 			orderResponseList.add(orderResponse);
 		}
 
 		return orderResponseList;
 	}
 
+	@Transactional
+	public void cancelOrder(Long userId, Long orderId) throws AccessDeniedException {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+		if (!order.getUser().getId().equals(userId)) {
+			throw new AccessDeniedException("You do not have permission to cancel this order.");
+		}
+
+		if (order.getOrderStatus() == OrderStatus.CANCELLED || order.getOrderStatus() == OrderStatus.DELIVERED) {
+			throw new IllegalStateException("Order cannot be cancelled");
+		}
+
+		for (OrderItem item : order.getItems()) {
+			ProductVariants variant = item.getVariant();
+			if (variant != null) {
+				variant.setQuantity(variant.getQuantity() + item.getQuantity());
+				productVariantsRepository.save(variant);
+			}
+		}
+		order.setOrderStatus(OrderStatus.CANCELLED);
+
+		if (order.getPaymentStatus() == PaymentStatus.PAID) {
+			order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+
+			// Publish event for async handler
+			String transactionId = null;
+			if (order.getPaymentTransactions() != null && !order.getPaymentTransactions().isEmpty()) {
+				transactionId = order.getPaymentTransactions().get(order.getPaymentTransactions().size() - 1).getStripePaymentIntentId();
+			}
+			eventPublisher.publishEvent(new OrderCancelledEvent(order.getId(), transactionId));
+		}
+
+		orderRepository.save(order);
+	}
+
+	@Transactional
+	public void updatePaymentStatus(Long orderId, String paymentIntentId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+
+		// Idempotency Guard: Skip if already processed
+		if (order.getPaymentStatus() == PaymentStatus.PAID) {
+			log.info("Webhook duplicate skipped: Order {} is already marked as PAID.", orderId);
+			return;
+		}
+
+		PaymentTransaction transaction = paymentTransactionRepository.findByStripePaymentIntentId(paymentIntentId)
+				.orElseThrow(
+						() -> new ResourceNotFoundException("Transaction not found"));
+
+		transaction.setStatus(PaymentStatus.PAID);
+		order.setPaymentStatus(PaymentStatus.PAID);
+
+		orderRepository.save(order);
+		paymentTransactionRepository.save(transaction);
+	}
+
+	@Transactional
+	public void markPaymentFailed(Long orderId, String paymentIntentId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+
+		// Idempotency Guard
+		if (order.getPaymentStatus() == PaymentStatus.FAILED) {
+			log.info("Webhook duplicate skipped: Order {} is already marked as FAILED.", orderId);
+			return;
+		}
+
+		PaymentTransaction transaction = paymentTransactionRepository.findByStripePaymentIntentId(paymentIntentId)
+				.orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+
+		transaction.setStatus(PaymentStatus.FAILED);
+		order.setPaymentStatus(PaymentStatus.FAILED);
+
+		orderRepository.save(order);
+		paymentTransactionRepository.save(transaction);
+	}
 }

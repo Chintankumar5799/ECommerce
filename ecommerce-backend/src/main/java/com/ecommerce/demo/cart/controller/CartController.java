@@ -43,12 +43,11 @@ public class CartController {
 
 	@PostMapping("/v1/wishlist")
 	public ResponseEntity<CartResponse> addToWishlist(@AuthenticationPrincipal CustomUserPrincipal principal,
-			@RequestParam Long variantId,
-			@RequestParam int quantity) {
+			@RequestParam Long variantId) {
 
 		Long userId = principal.getUserId();
-		log.info("User {} added, variantId {} with {} quantity in Wishlist", userId, variantId, quantity);
-		CartResponse cartResponse = cartService.addToWishlist(userId, variantId, quantity);
+		log.info("User {} added, variantId {} with {} quantity in Wishlist", userId, variantId);
+		CartResponse cartResponse = cartService.addToWishlist(userId, variantId);
 		return ResponseEntity.status(HttpStatus.ACCEPTED).body(cartResponse);
 	}
 
@@ -71,6 +70,14 @@ public class CartController {
 		return ResponseEntity.status(HttpStatus.ACCEPTED).body(cartResponse);
 	}
 
+	@GetMapping("/v1/getWishlist")
+	public ResponseEntity<Page<CartResponse>> getWishlistDetails(@AuthenticationPrincipal CustomUserPrincipal principal,
+			@RequestParam int page, @RequestParam int size) {
+		Long userId = principal.getUserId();
+		Page<CartResponse> wishlistResponse = cartService.getWishlistDetails(userId, page, size);
+		return ResponseEntity.status(HttpStatus.ACCEPTED).body(wishlistResponse);
+	}
+
 	@DeleteMapping("/v1/remove")
 	public ResponseEntity<String> removeFromCart(@AuthenticationPrincipal CustomUserPrincipal principal,
 			@RequestParam Long variantId) {
@@ -78,15 +85,7 @@ public class CartController {
 		Long userId = principal.getUserId();
 		log.info("User {} remove item {} ", userId, variantId);
 		String remove = cartService.removeItem(userId, variantId);
-		return ResponseEntity.status(HttpStatus.ACCEPTED).body("Item remove Successfully");
+		return ResponseEntity.status(HttpStatus.ACCEPTED).body(remove);
 	}
-
-	// @GetMapping("/getWishlist")
-	// public ResponseEntity<CartResponse> getWishlistDetails(@RequestParam Long
-	// userId, @RequestParam Long variantId, @RequestParam int quantity){
-	// CartResponse cartResponse=cartService.getWishlistDetails(userId, variantId,
-	// quantity);
-	// return ResponseEntity.status(HttpStatus.ACCEPTED).body(cartResponse);
-	// }
 
 }

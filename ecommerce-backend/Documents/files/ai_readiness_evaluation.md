@@ -356,7 +356,55 @@ Face Shape        Qdrant / pgvector    AI Response
                PostgreSQL
 ```
 
+<!-- AI use as router also which model we can select here to process user request -->
+
+                User
+                  │
+                  ▼
+          AI Router (Intent)
+                  │
+     ┌────────────┼────────────┐
+     ▼            ▼            ▼
+ Eyewear      Clothing      Gift
+ Service       Service      Service
+     │            │            │
+     └────────────┼────────────┘
+                  ▼
+           Return Response
+
+
+#### My recommendation
+
+Don't try to learn every AI framework first. Build your e-commerce project feature by feature.
+
+A practical order would be:
+
+Gift Recommendation (easiest)
+AI Product Search (most valuable and widely applicable)
+Eyewear Recommendation (computer vision)
+Clothing Recommendation (combines vision + LLM)
+
+
 #### **The Tech Stack**
+
+For your three requirements, I'd recommend the following free/open-source models:
+
+Requirement	Model(s)	Purpose
+👓 Eyewear Recommendation	MediaPipe Face Mesh + RetinaFace	Detect face landmarks and identify face shape (round, oval, square, heart, etc.). Then use business rules to recommend frame styles.
+	Qwen2.5-VL (optional)	Explain why a particular frame suits the user and answer follow-up questions.
+👕 Clothing Recommendation	MediaPipe Pose	Estimate body measurements and body shape.
+	OpenCV	Detect approximate skin tone (warm, cool, neutral).
+	Qwen 3 8B	Recommend clothing styles and colors based on body type, skin tone, occasion, budget, and your product catalog.
+🎁 Gift Recommendation	Qwen 3 8B	Recommend gifts based on age, gender, relationship, occasion, interests, and budget using your product data.
+📦 Product Retrieval (for all features)	BGE-M3 Embeddings + Qdrant/pgvector	Retrieve relevant products from your catalog before passing them to the LLM.
+My recommended architecture
+Eyewear: RetinaFace → MediaPipe Face Mesh → Face Shape Rules → Product Search → Qwen 3 (Explanation)
+Clothing: MediaPipe Pose + OpenCV → Product Search → Qwen 3
+Gift Suggestions: User Preferences → Product Search (Vector DB + Filters) → Qwen 3
+
+--------------------------------------------
+
+
 This stack provides a clean separation of responsibilities: Computer vision for images, Embedding models for semantic search, and an LLM exclusively for reasoning and chat.
 
 | Purpose | Model | Java Friendly | Recommendation |

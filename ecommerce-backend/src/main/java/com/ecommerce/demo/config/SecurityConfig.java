@@ -95,7 +95,8 @@ public class SecurityConfig {
                                                                 "/api/AI/helpdesk",
                                                                 "/api/chaos/**",
                                                                 "/api/AI/**", "/actuator/health",
-                                                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                                                                "/v3/api-docs/**", "/swagger-ui/**",
+                                                                "/swagger-ui.html", "/api/payment/webhook")
                                                 .permitAll()
                                                 // .requestMatchers("/oauth-success").permitAll()
                                                 .requestMatchers("/api/user/hi", "/api/category/**", "/api/product/**",

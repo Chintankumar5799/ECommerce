@@ -123,6 +123,7 @@ public class ProductService {
 		// productVariantsRepository.generateVariants(productSaved.getId());
 
 		if (productRequest.getVariants() != null && !productRequest.getVariants().isEmpty()) {
+			List<ProductVariants> variantsToSave = new ArrayList<>();
 			for (ProductVariantRequest proVariant : productRequest.getVariants()) {
 				ProductVariants productVariants = new ProductVariants();
 				productVariants.setDiscount(proVariant.getDiscount() != null ? proVariant.getDiscount() : 0f);
@@ -132,10 +133,15 @@ public class ProductService {
 				productVariants.setQuantity(proVariant.getQuantity() != null ? proVariant.getQuantity() : 0L);
 				productVariants.setVariantAttributes(proVariant.getVariantAttributes());
 
-				log.info("Product variant {} is saved under product {}", productVariants.getVariantAttributes(),
-						productVariants.getProduct());
-				ProductVariants savedVariant = productVariantsRepository.save(productVariants);
-
+				log.info("Preparing Product variant {} under product {}", productVariants.getVariantAttributes(),
+						productVariants.getProduct().getProductName());
+				variantsToSave.add(productVariants);
+			}
+			
+			// Save all variants in a single batch call to optimize DB inserts
+			List<ProductVariants> savedVariants = productVariantsRepository.saveAll(variantsToSave);
+			
+			for(ProductVariants savedVariant : savedVariants) {
 				// 🚨 YELL TO THE SYSTEM THAT A PRODUCT CHANGED!
 				eventPublisher.publishEvent(new ProductVectorSyncEvent(this, savedVariant));
 			}
@@ -182,18 +188,7 @@ public class ProductService {
 			purchaseResponse.setTotalPrice(quantity * productVariants.getPrice());
 			// Convert JsonNode -> plain Java Object so Jackson serializes the actual JSON,
 			// not node metadata
-			Object plainAttributes = null;
-			try {
-				if (productVariants.getVariantAttributes() != null) {
-					// Round-trip through String to force plain Java Collections (Map/List)
-					// instead of a JsonNode object that causes metadata serialization issues.
-					plainAttributes = new ObjectMapper().readValue(
-							productVariants.getVariantAttributes().toString(),
-							Object.class);
-				}
-			} catch (Exception ex) {
-				log.error("Could not convert variantAttributes JsonNode: {}", ex.getMessage());
-			}
+			Object plainAttributes = convertJsonNodeToObject(productVariants.getVariantAttributes());
 			purchaseResponse.setVarientAttributes(plainAttributes);
 
 			log.info("PurchaseResponse prepared successfully for: {}", purchaseResponse.getProductName());
@@ -238,6 +233,9 @@ public class ProductService {
 	@Cacheable("products")
 	public List<ProductResponse> getAllProducts() {
 		List<Product> productList = productRepository.findAll();
+		if (productList == null || productList.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No products found");
+		}
 
 		List<ProductResponse> allProducts = new ArrayList<>();
 
@@ -338,17 +336,7 @@ public class ProductService {
 			productResponse.setVariantId(productVariants.getVariantId());
 
 			// Convert JsonNode -> plain Java Object so Jackson serializes the actual JSON
-			Object plainAttributes = null;
-			try {
-				if (productVariants.getVariantAttributes() != null) {
-					plainAttributes = new ObjectMapper().readValue(
-							productVariants.getVariantAttributes().toString(),
-							Object.class);
-				}
-			} catch (Exception ex) {
-				log.error("Could not convert variantAttributes JsonNode: {}", ex.getMessage());
-			}
-
+			Object plainAttributes = convertJsonNodeToObject(productVariants.getVariantAttributes());
 			log.info("Plain attributes : {}", plainAttributes);
 			productResponse.setVariantAttributes(plainAttributes);
 
@@ -358,9 +346,28 @@ public class ProductService {
 		return productResponseList;
 	}
 
-	public String removeProducts(Long productId) {
+	public String removeProducts(Long productId, Long userId, java.util.Collection<? extends org.springframework.security.core.GrantedAuthority> authorities) {
+		Product product = productRepository.findById(productId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+		boolean isAdmin = authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+		if (!isAdmin && !product.getSeller().getId().equals(userId)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this product");
+		}
+
 		productRepository.deleteById(productId);
-		log.info("Removing product with product id {}", productId);
+		log.info("Removing product with product id {} by user {}", productId, userId);
 		return "Product is removed";
+	}
+
+	// Helper method to DRY up JsonNode to plain Object conversions
+	public Object convertJsonNodeToObject(JsonNode node) {
+		if (node == null) return null;
+		try {
+			return new ObjectMapper().readValue(node.toString(), Object.class);
+		} catch (Exception ex) {
+			log.error("Could not convert JsonNode: {}", ex.getMessage());
+			return null;
+		}
 	}
 }
