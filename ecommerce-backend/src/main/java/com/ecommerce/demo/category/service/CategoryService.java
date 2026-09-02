@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +34,7 @@ public class CategoryService {
 		this.categoryMapper = categoryMapper;
 	}
 
+	@CacheEvict(value = "categories", allEntries = true)
 	public CategoryResponse addCategory(String categoryName) {
 
 		if (categoryRepository.findByCategoryNameIgnoreCase(categoryName).isPresent()) {
@@ -43,6 +45,7 @@ public class CategoryService {
 		category.setCategoryName(categoryName);
 		log.info("Saving new category to DB");
 		Category savedCategory = categoryRepository.save(category);
+
 		CategoryResponse categoryResponse = new CategoryResponse();
 		categoryResponse.setCategoryName(savedCategory.getCategoryName());
 		categoryResponse.setId(savedCategory.getId());

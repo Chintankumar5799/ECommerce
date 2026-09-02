@@ -1,20 +1,8 @@
 package com.ecommerce.demo.category.dto;
 
-import java.util.List;
+import java.io.Serializable;
 
-import org.antlr.v4.runtime.misc.NotNull;
-
-import com.ecommerce.demo.category.entity.Category;
-import com.ecommerce.demo.category.entity.Product;
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.validation.constraints.NotBlank;
-
-public class SubCategoryResponse {
+public class SubCategoryResponse implements Serializable {
 
 	private Long id;
 	private String subCategoryName;

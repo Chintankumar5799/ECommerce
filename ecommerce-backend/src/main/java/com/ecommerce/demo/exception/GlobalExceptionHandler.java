@@ -27,22 +27,24 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private ResponseEntity<ErrorResponse> buildErrorResponse(String message, HttpStatus status) {
+        ErrorResponse errorResponse = new ErrorResponse(
+                message,
+                status.value(),
+                Instant.now().toEpochMilli());
+        return new ResponseEntity<>(errorResponse, status);
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFoundException(ResourceNotFoundException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                ex.getMessage(),
-                HttpStatus.NOT_FOUND.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+        return buildErrorResponse(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleUserAlreadyExists(UserAlreadyExistsException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
+        return buildErrorResponse(
                 ex.getMessage(),
-                HttpStatus.BAD_REQUEST.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+                HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -58,47 +60,32 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                "Conflict: Data integrity violation (e.g. duplicate key)",
-                HttpStatus.CONFLICT.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        return buildErrorResponse("Conflict: Data integrity violation (e.g. duplicate key)", HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                "Invalid username or password",
-                HttpStatus.UNAUTHORIZED.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+        return buildErrorResponse("Invalid username or password", HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                ex.getReason(),
-                ex.getStatusCode().value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, ex.getStatusCode());
+        // Return the exact status code and reason that was thrown in the service
+        return buildErrorResponse(ex.getReason(), HttpStatus.valueOf(ex.getStatusCode().value()));
     }
 
     // Catch-all fallback for any other unexpected errors
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
         log.error("Unhandled Exception caught: ", ex); // Log the real error to the server console safely
-        ErrorResponse errorResponse = new ErrorResponse(
-                "An unexpected error occurred. Please try again later.",
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+        return buildErrorResponse("An unexpected error occurred. Please try again later.",
+                HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ExceptionHandler(java.net.ConnectException.class)
     public ResponseEntity<ErrorResponse> handleConnectionError(ConnectException ex) {
         log.error("External service connection failed: {}", ex.getMessage());
-        return ResponseEntity.status(503)
-                .body(new ErrorResponse("Service temporarily unavailable", 503, Instant.now().toEpochMilli()));
+        return buildErrorResponse("Service temporarily unavailable", HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @ExceptionHandler(java.util.concurrent.TimeoutException.class)
@@ -111,42 +98,36 @@ public class GlobalExceptionHandler {
     // New Handler for Email Verification
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ResponseEntity<ErrorResponse> handleEmailNotVerified(EmailNotVerifiedException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
+        return buildErrorResponse(
                 ex.getMessage(),
-                HttpStatus.FORBIDDEN.value(), // 403 Forbidden is semantically correct here
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+                HttpStatus.FORBIDDEN);
     }
 
     // Fallback method for all rate limiter.
     @ExceptionHandler(RequestNotPermitted.class)
     public ResponseEntity<ErrorResponse> handleRateLimitExceeded(RequestNotPermitted ex) {
-        ErrorResponse error = new ErrorResponse(
+        return buildErrorResponse(
                 "Too many requests - Rate limit exceeded. Please wait a minute and try again.",
-                HttpStatus.TOO_MANY_REQUESTS.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(error, HttpStatus.TOO_MANY_REQUESTS);
+                HttpStatus.TOO_MANY_REQUESTS);
     }
 
     @ExceptionHandler(InsufficientStockException.class)
-    public ResponseEntity<String> handleSuffientStock(InsufficientStockException ex) {
+    public ResponseEntity<ErrorResponse> handleSuffientStock(InsufficientStockException ex) {
         log.warn("Stock validation failed: {} ", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+        return buildErrorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleIllegalArgumentException(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
+        return buildErrorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MaxRetriesExceededException.class)
     public ResponseEntity<ErrorResponse> handleMaxRetriesExceeded(MaxRetriesExceededException ex) {
         log.error("Database connection retries exhausted: {}", ex.getMessage());
 
-        ErrorResponse errorResponse = new ErrorResponse(
+        return buildErrorResponse(
                 "Your database connection is currently unavailable. Please try again later.",
-                HttpStatus.SERVICE_UNAVAILABLE.value(),
-                Instant.now().toEpochMilli());
-        return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
+                HttpStatus.SERVICE_UNAVAILABLE);
     }
 }

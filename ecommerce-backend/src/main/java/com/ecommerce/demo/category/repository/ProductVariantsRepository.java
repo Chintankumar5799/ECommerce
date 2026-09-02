@@ -30,9 +30,6 @@ public interface ProductVariantsRepository extends JpaRepository<ProductVariants
 	@Query("SELECT v FROM ProductVariants v WHERE v.product.id = :productId")
 	List<ProductVariants> findByProductId(@Param("productId") Long productId);
 
-	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("SELECT v FROM ProductVariants v WHERE v.id = :variantId")
-	Optional<ProductVariants> findByIdForUpdate(@Param("variantId") Long variantId);
 
 	// Lexical Search to get product variants
 	@Query("SELECT v from ProductVariants v WHERE LOWER(v.product.productName) LIKE LOWER(CONCAT('%',:keyword,'%')) OR LOWER(v.product.subCategory.subCategoryName) LIKE LOWER(CONCAT('%',:keyword,'%'))")

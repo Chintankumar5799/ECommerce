@@ -1,8 +1,10 @@
 package com.ecommerce.demo.category.dto;
 
+import java.io.Serializable;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
-public class ProductResponse {
+public class ProductResponse implements Serializable {
 
 	private Long id;
 	private Long variantId;

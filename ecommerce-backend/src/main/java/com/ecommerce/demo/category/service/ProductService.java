@@ -4,26 +4,33 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
+import org.springframework.security.core.GrantedAuthority;
+import com.ecommerce.demo.auth.dto.CustomUserPrincipal;
 
 import com.ecommerce.demo.category.entity.Category;
 import com.ecommerce.demo.category.entity.Images;
@@ -38,6 +45,7 @@ import com.ecommerce.demo.category.dto.ProductRequest;
 import com.ecommerce.demo.category.dto.ProductResponse;
 import com.ecommerce.demo.category.dto.ProductVariantRequest;
 import com.ecommerce.demo.category.dto.PurchaseResponse;
+import com.ecommerce.demo.category.dto.RestPageImpl;
 
 import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -56,6 +64,8 @@ public class ProductService {
 	private final ProductVariantsRepository productVariantsRepository;
 	private final UserRepository userRepository;
 	private final ProductVectorIngestService vectorIngestService;
+	private final StringRedisTemplate redisTemplate;
+
 	// Inject event publisher
 	private final ApplicationEventPublisher eventPublisher;
 
@@ -63,18 +73,21 @@ public class ProductService {
 
 	public ProductService(ProductRepository productRepository, SubCategoryRepository subCategoryRepository,
 			ProductVariantsRepository productVariantsRepository, UserRepository userRepository,
-			ProductVectorIngestService vectorIngestService, ApplicationEventPublisher eventPublisher) {
+			ProductVectorIngestService vectorIngestService, ApplicationEventPublisher eventPublisher,
+			StringRedisTemplate redisTemplate) {
 		this.productRepository = productRepository;
 		this.subCategoryRepository = subCategoryRepository;
 		this.productVariantsRepository = productVariantsRepository;
 		this.userRepository = userRepository;
 		this.vectorIngestService = vectorIngestService;
 		this.eventPublisher = eventPublisher;
+		this.redisTemplate = redisTemplate;
 
 	}
 
 	@Transactional
-	@CacheEvict(value = "products", allEntries = true)
+	@Caching(put = { @CachePut(value = "product", key = "#result.id") }, evict = {
+			@CacheEvict(value = "productList", allEntries = true) })
 	public ProductResponse addProduct(Long sellerId, ProductRequest productRequest, JsonNode jsonAttributes,
 			MultipartFile[] images)
 			throws IOException {
@@ -120,10 +133,20 @@ public class ProductService {
 		log.info("Saving Product: {}", product);
 		Product productSaved = productRepository.save(product);
 
+		String cachePattern = "productsBySubCategory::" + productRequest.getSubCategoryId() + "-*";
+		Set<String> keysToDelete = redisTemplate.keys(cachePattern);
+		if (keysToDelete != null && !keysToDelete.isEmpty()) {
+			redisTemplate.delete(keysToDelete);
+			log.info("Evicted {} cache keys for subcategory {}", keysToDelete.size(),
+					productRequest.getSubCategoryId());
+		}
+
 		// productVariantsRepository.generateVariants(productSaved.getId());
 
 		if (productRequest.getVariants() != null && !productRequest.getVariants().isEmpty()) {
+
 			List<ProductVariants> variantsToSave = new ArrayList<>();
+
 			for (ProductVariantRequest proVariant : productRequest.getVariants()) {
 				ProductVariants productVariants = new ProductVariants();
 				productVariants.setDiscount(proVariant.getDiscount() != null ? proVariant.getDiscount() : 0f);
@@ -133,15 +156,14 @@ public class ProductService {
 				productVariants.setQuantity(proVariant.getQuantity() != null ? proVariant.getQuantity() : 0L);
 				productVariants.setVariantAttributes(proVariant.getVariantAttributes());
 
-				log.info("Preparing Product variant {} under product {}", productVariants.getVariantAttributes(),
-						productVariants.getProduct().getProductName());
 				variantsToSave.add(productVariants);
 			}
-			
-			// Save all variants in a single batch call to optimize DB inserts
+
 			List<ProductVariants> savedVariants = productVariantsRepository.saveAll(variantsToSave);
-			
-			for(ProductVariants savedVariant : savedVariants) {
+			for (ProductVariants savedVariant : savedVariants) {
+				log.info("Product variant {} is saved under product {}", savedVariant.getVariantAttributes(),
+						savedVariant.getProduct());
+
 				// 🚨 YELL TO THE SYSTEM THAT A PRODUCT CHANGED!
 				eventPublisher.publishEvent(new ProductVectorSyncEvent(this, savedVariant));
 			}
@@ -156,8 +178,21 @@ public class ProductService {
 		return productResponse;
 	}
 
+	@Cacheable(value = "product", key = "#productId")
+	public ProductResponse getproductById(Long productId) {
+		Product product = productRepository.findById(productId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+		ProductResponse response = new ProductResponse();
+		response.setDiscount(product.getDiscount());
+		response.setOfferPrice(product.getOfferPrice());
+		response.setProductName(product.getProductName());
+		response.setPrice(product.getPrice());
+		return response;
+	}
+
 	@Transactional
-	@Retryable(retryFor = { CannotAcquireLockException.class }, // Only retry if the DB is locked/deadlocked
+	@Retryable(retryFor = { ObjectOptimisticLockingFailureException.class }, // Only retry if the DB throws a version
+																				// conflict
 			maxAttempts = 3, // Try 3 times before giving up
 			backoff = @Backoff(delay = 500) // Wait 500ms between attempts
 	)
@@ -169,7 +204,7 @@ public class ProductService {
 
 			log.info("Starting buyProduct for variantId: {}, quantity: {}", variantId, quantity);
 
-			ProductVariants productVariants = productVariantsRepository.findByIdForUpdate(variantId)
+			ProductVariants productVariants = productVariantsRepository.findById(variantId)
 					.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
 							"This variant not found with ID: " + variantId));
 
@@ -189,6 +224,7 @@ public class ProductService {
 			// Convert JsonNode -> plain Java Object so Jackson serializes the actual JSON,
 			// not node metadata
 			Object plainAttributes = convertJsonNodeToObject(productVariants.getVariantAttributes());
+
 			purchaseResponse.setVarientAttributes(plainAttributes);
 
 			log.info("PurchaseResponse prepared successfully for: {}", purchaseResponse.getProductName());
@@ -203,24 +239,39 @@ public class ProductService {
 		}
 	}
 
+	public Object convertJsonNodeToObject(JsonNode node) {
+		if (node == null) {
+			return null;
+		}
+		try {
+			return new ObjectMapper().readValue(node.toString(), Object.class);
+		} catch (Exception e) {
+			log.error("Error to convert JsonNode to Object: {}", e.getMessage());
+			return null;
+		}
+	}
+
+	@Cacheable(value = "productsBySubCategory", key = "#subCategoryId + '-' + #page + '-' + #size")
+	@Transactional(readOnly = true)
 	public Page<ProductResponse> getProductBySubCategory(Long subCategoryId, int page, int size) {
 		try {
 
 			Pageable pageable = PageRequest.of(page, size);
 			Page<Product> productPage = productRepository.findBySubCategoryId(subCategoryId, pageable);
-			List<ProductResponse> productResponseList = new ArrayList<>();
-			log.info("Get paginated products by sub category");
 
-			return productPage.map(product -> {
+			List<ProductResponse> productResponseList = productPage.getContent().stream().map(product -> {
 				ProductResponse productResponse = new ProductResponse();
 				productResponse.setDiscount(product.getDiscount());
 				productResponse.setOfferPrice(product.getOfferPrice());
 				productResponse.setPrice(product.getPrice());
 				productResponse.setProductName(product.getProductName());
 				productResponse.setId(product.getId());
-
 				return productResponse;
-			});
+			}).toList();
+
+			// 2. Return using the Redis-safe RestPageImpl!
+
+			return new RestPageImpl<>(productResponseList, pageable, productPage.getTotalElements());
 
 		} catch (Exception e) {
 			log.error("Error to get Product by Sub category {}", e);
@@ -230,9 +281,10 @@ public class ProductService {
 	}
 
 	@Transactional(readOnly = true)
-	@Cacheable("products")
+	@Cacheable("productList")
 	public List<ProductResponse> getAllProducts() {
 		List<Product> productList = productRepository.findAll();
+
 		if (productList == null || productList.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No products found");
 		}
@@ -337,6 +389,7 @@ public class ProductService {
 
 			// Convert JsonNode -> plain Java Object so Jackson serializes the actual JSON
 			Object plainAttributes = convertJsonNodeToObject(productVariants.getVariantAttributes());
+
 			log.info("Plain attributes : {}", plainAttributes);
 			productResponse.setVariantAttributes(plainAttributes);
 
@@ -346,28 +399,33 @@ public class ProductService {
 		return productResponseList;
 	}
 
-	public String removeProducts(Long productId, Long userId, java.util.Collection<? extends org.springframework.security.core.GrantedAuthority> authorities) {
-		Product product = productRepository.findById(productId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+	@Caching(evict = {
+			@CacheEvict(value = "product", key = "#productId"),
+			@CacheEvict(value = "productList", allEntries = true)
+	})
+	public String removeProducts(Long productId, CustomUserPrincipal principal) {
 
-		boolean isAdmin = authorities.stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-		if (!isAdmin && !product.getSeller().getId().equals(userId)) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this product");
+		Product product = productRepository.findById(productId).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+		boolean isAdmin = principal.getAuthorities().stream()
+				.anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+		if (!isAdmin && !product.getSeller().getId().equals(principal.getUserId())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to delete this product");
 		}
 
+		Long subCategoryId = product.getSubCategory().getId();
+
 		productRepository.deleteById(productId);
-		log.info("Removing product with product id {} by user {}", productId, userId);
+		log.info("Removing product with product id {} by user {}", productId, principal.getUserId());
+
+		String cachePattern = "productsBySubCategory::" + subCategoryId + "-*";
+		Set<String> keysToDelete = redisTemplate.keys(cachePattern);
+		if (keysToDelete != null && !keysToDelete.isEmpty()) {
+			redisTemplate.delete(keysToDelete);
+		}
 		return "Product is removed";
 	}
 
-	// Helper method to DRY up JsonNode to plain Object conversions
-	public Object convertJsonNodeToObject(JsonNode node) {
-		if (node == null) return null;
-		try {
-			return new ObjectMapper().readValue(node.toString(), Object.class);
-		} catch (Exception ex) {
-			log.error("Could not convert JsonNode: {}", ex.getMessage());
-			return null;
-		}
-	}
 }
