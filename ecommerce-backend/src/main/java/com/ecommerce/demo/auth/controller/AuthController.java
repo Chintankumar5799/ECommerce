@@ -69,7 +69,7 @@ public class AuthController {
 		this.tokenService = tokenService;
 	}
 
-	@PostMapping(value = "/v1/register", consumes = "application/json", produces = "application/json")
+	@PostMapping(value = { "/v1/register", "/register" }, consumes = "application/json", produces = "application/json")
 	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest) {
 		userService.register(registerRequest, AppConstants.ROLE_BUYER);
@@ -88,7 +88,7 @@ public class AuthController {
 		return ResponseEntity.status(429).body("Too Many Requests. Please try again later.");
 	}
 
-	@PostMapping("/v1/login")
+	@PostMapping(value = { "/v1/login", "/login" })
 	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
 		try {
@@ -130,7 +130,7 @@ public class AuthController {
 		}
 	}
 
-	@PostMapping("/v1/refresh")
+	@PostMapping(value = { "/v1/refresh", "/refresh" })
 	@RateLimiter(name = "authRateLimiter")
 	public ResponseEntity<?> refresh(@RequestBody Map<String, String> request) {
 		String refreshToken = request.get("refreshToken");

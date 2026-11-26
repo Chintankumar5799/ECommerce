@@ -1,17 +1,82 @@
+# services:
+#   backend:
+#     build:
+#       context: ./ECommerce
+#       dockerfile: Dockerfile
+#     container_name: ecommerce-backend
+#     ports:
+#       - "8081:8081"
+#     environment:
+#       - DB_PASSWORD=${DB_PASSWORD}
+#       - JWT_SECRET=${JWT_SECRET}
+#       - STRIPE_API_KEY=${STRIPE_API_KEY}
+#       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+#       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+#     restart: always
+
+#   frontend:
+#     build:
+#       context: ./ecommerce-frontend
+#       dockerfile: Dockerfile
+#     container_name: ecommerce-frontend
+#     ports:
+#       - "9091:80"
+#     restart: always
+
+
+
+
+
 services:
   backend:
     build:
-      context: ./ECommerce
+      context: ./ecommerce-backend
       dockerfile: Dockerfile
     container_name: ecommerce-backend
     ports:
       - "8081:8081"
     environment:
-      - DB_PASSWORD=${DB_PASSWORD}
-      - JWT_SECRET=${JWT_SECRET}
-      - STRIPE_API_KEY=${STRIPE_API_KEY}
-      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
-      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      # PostgreSQL running on Windows host
+      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/ecommerce
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+      SPRING_DATASOURCE_POSTGRES_URL: jdbc:postgresql://host.docker.internal:5432/ecommerce
+      SPRING_DATASOURCE_POSTGRES_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      # MariaDB running in Docker
+      SPRING_DATASOURCE_MARIADB_URL: jdbc:mariadb://mariadb:3306/springai
+      SPRING_DATASOURCE_MARIADB_USERNAME: root
+      SPRING_DATASOURCE_MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+
+      # Redis running in Docker
+      SPRING_DATA_REDIS_HOST: local-redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      # Application secrets
+      JWT_SECRET: ${JWT_SECRET}
+      STRIPE_API_KEY: ${STRIPE_API_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      stripe.webhook.secret: ${STRIPE_WEBHOOK_SECRET}
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      local-redis:
+        condition: service_healthy
+
+    networks:
+      - frontend
+      - backend
+
     restart: always
 
   frontend:
@@ -21,4 +86,56 @@ services:
     container_name: ecommerce-frontend
     ports:
       - "9091:80"
+    networks:
+      - frontend
+    depends_on:
+      - backend
     restart: always
+
+  mariadb:
+    image: mariadb:latest
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: always
+
+  local-redis:
+    image: redis:latest
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+volumes:
+  mariadb_data:
+    external: true
+    name: b33537ef2d81c718ef50bef8b7b6b7994419524349e4737c194932a9b9a58903
+
+  redis_data:
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+

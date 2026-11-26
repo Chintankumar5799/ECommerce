@@ -37,7 +37,8 @@ public class AIConfig {
 	public org.springframework.ai.vectorstore.VectorStore vectorStore(
 			@org.springframework.beans.factory.annotation.Qualifier("mariadbJdbcTemplate") org.springframework.jdbc.core.JdbcTemplate mariadbJdbcTemplate,
 			org.springframework.ai.embedding.EmbeddingModel embeddingModel) {
-		return org.springframework.ai.vectorstore.mariadb.MariaDBVectorStore.builder(mariadbJdbcTemplate, embeddingModel)
+		return org.springframework.ai.vectorstore.mariadb.MariaDBVectorStore
+				.builder(mariadbJdbcTemplate, embeddingModel)
 				.initializeSchema(true)
 				.distanceType(org.springframework.ai.vectorstore.mariadb.MariaDBVectorStore.MariaDBDistanceType.COSINE)
 				.dimensions(1024)

@@ -85,21 +85,18 @@ public class SecurityConfig {
                                                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.FORWARD,
                                                                 jakarta.servlet.DispatcherType.ERROR)
                                                 .permitAll()
-                                                .requestMatchers("/api/auth/v1/login", "/api/auth/v1/register",
-                                                                "/api/auth/verify-email",
+
+                                                .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**")
+                                                .permitAll()
+                                                .requestMatchers("/api/auth/**",
+                                                                "/api/category/**",
+                                                                "/api/product/**",
                                                                 "/api/order/v1/slow-report",
-                                                                "/api/auth/v1/oauth-success",
-                                                                "/api/auth/v2/oauth-success",
-                                                                "/api/auth/v1/refresh", "/api/auth/v1/sellerRegister",
-                                                                "/api/order/v1/slow-report",
-                                                                "/api/AI/helpdesk",
-                                                                "/api/chaos/**",
                                                                 "/api/AI/**", "/actuator/health",
                                                                 "/v3/api-docs/**", "/swagger-ui/**",
                                                                 "/swagger-ui.html", "/api/payment/webhook")
                                                 .permitAll()
-                                                // .requestMatchers("/oauth-success").permitAll()
-                                                .requestMatchers("/api/user/hi", "/api/category/**", "/api/product/**",
+                                                .requestMatchers("/api/user/hi",
                                                                 "/api/cart/**",
                                                                 "/api/order/**")
                                                 .hasAnyRole(AppConstants.ROLE_BUYER, AppConstants.ROLE_SELLER)
@@ -137,11 +134,22 @@ public class SecurityConfig {
         @Bean
         public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
                 org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+                // Origin from application.properties
+                java.util.List<String> origins = new java.util.ArrayList<>();
+                if (allowedOrigins != null) {
+                        origins.addAll(allowedOrigins);
+                }
+
+                origins.add("http://localhost:*");
+                origins.add("http://127.0.0.1:*");
+                origins.add("http://[::1]:*");
+
                 // Allow likely frontend origins (localhost:3000 for React, etc.)
                 // Configured from application.properties to avoid wide-open CORS
-                configuration.setAllowedOriginPatterns(allowedOrigins);
-                configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-                configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
+                configuration.setAllowedOriginPatterns(origins);
+                configuration.setAllowedMethods(
+                                java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
+                configuration.setAllowedHeaders(java.util.List.of("*"));
                 configuration.setAllowCredentials(true);
 
                 org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();

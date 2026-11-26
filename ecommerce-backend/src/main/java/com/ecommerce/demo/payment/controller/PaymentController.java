@@ -112,10 +112,10 @@ public class PaymentController {
 				com.stripe.param.CustomerCreateParams customerParams = com.stripe.param.CustomerCreateParams.builder()
 						.setEmail(user.getEmail())
 						.build();
-				
+
 				com.stripe.model.Customer stripeCustomer = com.stripe.model.Customer.create(customerParams);
 				customerId = stripeCustomer.getId();
-				
+
 				user.setStripeCustomerId(customerId);
 				userRepository.save(user);
 			}
@@ -235,5 +235,9 @@ public class PaymentController {
 		}
 
 		return ResponseEntity.ok("Webhook received successfully");
+	}
+
+	public void paymentFlowIsUp() {
+		System.out.println("Strserver is running... ");
 	}
 }

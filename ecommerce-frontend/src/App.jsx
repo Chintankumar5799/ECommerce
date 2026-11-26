@@ -4,9 +4,10 @@ import {
   ChevronRight, ArrowRight, Star, LogIn, LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { authService, productService, cartService } from './services/api';
+import { authService, productService, cartService, orderService, addressService } from './services/api';
 import { CheckoutModal } from './components/Checkout';
 import { SellerDashboard } from './components/SellerDashboard';
+import { AICopilot } from './components/AICopilot';
 import './App.css';
 
 const App = () => {
@@ -24,6 +25,7 @@ const App = () => {
   // Filters & Pagination
   const [selectedCat, setSelectedCat] = useState(null);
   const [selectedSub, setSelectedSub] = useState(null);
+  const [expandedCatId, setExpandedCatId] = useState(null);
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(100000);
   const [page, setPage] = useState(0);
@@ -85,7 +87,8 @@ const App = () => {
       if (selectedSub) {
         // Direct product fetch by subcategory (aligning with user request)
         const res = await productService.getProductsBySubCategoryId(selectedSub);
-        setProducts(res.data);
+        setProducts(res.data.content || []);
+        setTotalPages(res.data.totalPages || 1);
       } else {
         // Filtered products (initial/all view)
         const res = await productService.filterProducts({
@@ -108,16 +111,45 @@ const App = () => {
     }
   };
 
+  useEffect(() => {
+    const handlePopState = (e) => {
+      if (e.state && e.state.productId) {
+        setSelectedProductId(e.state.productId);
+      } else {
+        setSelectedProductId(null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const handleProductClick = async (productId) => {
     try {
       if (selectedProductId === productId) {
         setSelectedProductId(null);
         setVariants([]);
+        window.history.pushState(null, '', window.location.pathname);
         return;
       }
       const res = await productService.getProductVariants(productId);
-      setVariants(res.data);
+      let fetchedVariants = res.data || [];
+      
+      if (fetchedVariants.length === 0) {
+        const productData = products.find(p => p.id === productId);
+        if (productData) {
+          fetchedVariants = [{
+            variantId: productData.variantId || productData.id,
+            price: productData.price,
+            offerPrice: productData.offerPrice,
+            discount: productData.discount,
+            variantAttributes: { 'Type': 'Standard' }
+          }];
+        }
+      }
+      
+      setVariants(fetchedVariants);
       setSelectedProductId(productId);
+      window.history.pushState({ productId }, '', '?product=' + productId);
     } catch (err) {
       console.error("Variants fetch failed", err);
       setMessage("Failed to load variants.");
@@ -149,13 +181,13 @@ const App = () => {
   const fetchCart = async (userId) => {
     try {
       if (!userId) return;
-      const res = await cartService.getCart(userId);
-      const allItems = res.data || [];
-      setCartItems(allItems.filter(item => item.status?.toUpperCase() === 'CART'));
-      setWishlistItems(allItems.filter(item => item.status?.toUpperCase() === 'WISHLIST'));
+      const cartRes = await cartService.getCart(userId);
+      const wishlistRes = await cartService.getWishlist(userId);
+      
+      setCartItems(cartRes.data?.content || []);
+      setWishlistItems(wishlistRes.data?.content || []);
     } catch (err) {
-      console.warn("Cart fetch returned error (expected if cart is empty)", err);
-      // If fetching fails (e.g. 404 cart empty), clear the lists
+      console.warn("Cart fetch returned error", err);
       setCartItems([]);
       setWishlistItems([]);
     }
@@ -191,6 +223,12 @@ const App = () => {
       return;
     }
     try {
+      const existingInCart = cartItems.find(item => item.variantId === variant.variantId);
+      if (existingInCart) {
+        setMessage(`Already in cart. Quantity: ${existingInCart.quantity || 1}`);
+        return;
+      }
+
       await cartService.addToCart(user.id, variant.variantId, 1);
       setMessage(`Added to cart!`);
       fetchCart(user.id);
@@ -236,7 +274,7 @@ const App = () => {
       {/* Header */}
       <header className="header glass">
         <div className="logo" onClick={() => { setSelectedCat(null); setSelectedSub(null); setCurrentView('shop'); }}>
-          <span>NEO</span>ECOMMERCE
+          <span>Swift</span>Kart <span style={{ background: 'linear-gradient(135deg, #f59e0b, #ef4444)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontWeight: '800' }}>AI</span>
         </div>
 
         <div className="nav-controls">
@@ -276,51 +314,49 @@ const App = () => {
         <div className="main-wrapper">
           {/* Sidebar */}
           <aside className="sidebar">
-            <h3>Collections</h3>
-            {categories.map(cat => (
-              <div key={cat.id} className="category-group">
-                <div
-                  className={`cat-parent ${selectedCat === cat.id ? 'active' : ''}`}
-                  onClick={() => { setSelectedCat(cat.id); setSelectedSub(null); setPage(0); }}
-                >
-                  <ChevronRight size={16} /> {cat.categoryName}
+            <h3>Category</h3>
+            {categories.map(cat => {
+              const isExpanded = expandedCatId === cat.id;
+              return (
+                <div key={cat.id} className="category-group">
+                  <div
+                    className={`cat-parent ${expandedCatId === cat.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setExpandedCatId(isExpanded ? null : cat.id);
+                    }}
+                    style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.5rem' }}
+                  >
+                    <span>{cat.categoryName}</span>
+                    <ChevronRight
+                      size={16}
+                      style={{
+                        transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s'
+                      }}
+                    />
+                  </div>
+                  {isExpanded && (
+                    <div className="sub-list" style={{ marginTop: '0.3rem', paddingLeft: '0.8rem' }}>
+                      {cat.subCategoryResponse?.map(sub => (
+                        <span
+                          key={sub.id}
+                          className={`sub-link ${selectedSub === sub.id ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedSub(sub.id);
+                            setSelectedCat(cat.id);
+                            setSelectedProductId(null);
+                            window.history.pushState(null, '', window.location.pathname);
+                            setPage(0);
+                          }}
+                        >
+                          {sub.subCategoryName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div className="sub-list">
-                  {cat.subCategoryResponse?.map(sub => (
-                    <span
-                      key={sub.id}
-                      className={`sub-link ${selectedSub === sub.id ? 'active' : ''}`}
-                      onClick={() => { setSelectedSub(sub.id); setSelectedCat(cat.id); setPage(0); }}
-                    >
-                      {sub.subCategoryName}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            <h3 style={{ marginTop: '2rem' }}>Filters</h3>
-            <div className="price-filters-sidebar">
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Price Range</p>
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <input
-                  type="number"
-                  placeholder="Min"
-                  className="range-input"
-                  style={{ width: '100%', padding: '0.8rem' }}
-                  value={minPrice}
-                  onChange={e => setMinPrice(e.target.value)}
-                />
-                <input
-                  type="number"
-                  placeholder="Max"
-                  className="range-input"
-                  style={{ width: '100%', padding: '0.8rem' }}
-                  value={maxPrice}
-                  onChange={e => setMaxPrice(e.target.value)}
-                />
-              </div>
-            </div>
+              );
+            })}
           </aside>
 
           {/* Content */}
@@ -340,18 +376,50 @@ const App = () => {
               )}
             </AnimatePresence>
 
-            <div className="filter-bar glass">
+            <div className="filter-bar glass" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <Filter size={18} />
-                <span style={{ fontWeight: 600, fontSize: '1rem' }}>
-                  {selectedSub ? categories.find(c => c.id === selectedCat)?.subCategoryResponse.find(s => s.id === selectedSub)?.subCategoryName : "All Collections"}
+                <span style={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--text)' }}>
+                  {selectedSub 
+                    ? categories.flatMap(c => c.subCategoryResponse || []).find(s => s.id === selectedSub)?.subCategoryName || "Subcategory Products"
+                    : (selectedCat ? categories.find(c => c.id === selectedCat)?.categoryName || "Category Products" : "All Products")}
                 </span>
               </div>
-              <div className="sort-controls">
-                <select onChange={e => setSortBy(e.target.value)} className="range-input" style={{ width: 'auto', border: 'none', background: 'transparent' }}>
-                  <option value="productName">Sort by: Name</option>
-                  <option value="price">Sort by: Price</option>
-                </select>
+
+              {/* Price Filter Options & Sort Controls placed side-by-side on the right */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Filter size={16} style={{ color: 'var(--accent)' }} />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' }}>Filter:</span>
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    className="range-input"
+                    style={{ width: '80px', padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
+                    value={minPrice}
+                    onChange={e => setMinPrice(e.target.value)}
+                  />
+                  <span style={{ color: 'var(--text-muted)' }}>-</span>
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    className="range-input"
+                    style={{ width: '80px', padding: '0.4rem 0.6rem', fontSize: '0.85rem' }}
+                    value={maxPrice}
+                    onChange={e => setMaxPrice(e.target.value)}
+                  />
+                </div>
+
+                <div className="sort-controls">
+                  <select 
+                    value={sortBy} 
+                    onChange={e => setSortBy(e.target.value)} 
+                    className="range-input" 
+                    style={{ width: 'auto', padding: '0.4rem 0.8rem', border: '1px solid var(--border)', background: 'var(--surface-light)', color: 'var(--text)', fontSize: '0.85rem' }}
+                  >
+                    <option value="productName">Sort by: Name</option>
+                    <option value="price">Sort by: Price</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -368,7 +436,7 @@ const App = () => {
                 animate={{ opacity: 1, x: 0 }}
                 className="product-detail-view"
               >
-                <button className="icon-btn-text" onClick={() => setSelectedProductId(null)} style={{ marginBottom: '2rem', color: 'var(--accent)', fontWeight: 600 }}>
+                <button className="icon-btn-text" onClick={() => { setSelectedProductId(null); window.history.pushState(null, '', window.location.pathname); }} style={{ marginBottom: '2rem', color: 'var(--accent)', fontWeight: 600 }}>
                   <ArrowRight size={18} style={{ transform: 'rotate(180deg)' }} /> Back to Collection
                 </button>
 
@@ -450,17 +518,14 @@ const App = () => {
                           <X size={40} />
                         </div>
                       )}
-                      <div className="product-overlay">
-                        <button className="btn-solid" style={{ width: 'auto', padding: '0.8rem 2rem' }}>
-                          Explore
-                        </button>
-                      </div>
                     </div>
                     <div className="product-info">
                       <h3 className="product-title">{product.productName}</h3>
                       <div className="price-box">
-                        <span className="curr-price">View Options</span>
-                        <ChevronRight size={20} color="var(--text-muted)" />
+                        <span className="curr-price">
+                           {product.offerPrice ? `$${product.offerPrice}` : (product.price ? `$${product.price}` : 'Check Prices')}
+                        </span>
+                        {product.discount > 0 && <span className="v-discount-badge" style={{ marginLeft: '10px' }}>-{product.discount}%</span>}
                       </div>
                     </div>
                   </motion.div>
@@ -598,7 +663,16 @@ const App = () => {
                           })}
                         </div>
                       </div>
-                      <div className="item-actions">
+                      <div className="item-actions" style={{display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-end'}}>
+                        {isCartOpen ? (
+                          <button className="icon-btn-text" onClick={() => onWishlistToggle(item)}>
+                            Move to Wishlist
+                          </button>
+                        ) : (
+                          <button className="icon-btn-text" onClick={() => onAddToCart(item)}>
+                            Move to Cart
+                          </button>
+                        )}
                         <button className="icon-btn-text danger" onClick={() => onRemoveItem(item.id)}>
                           Remove
                         </button>
@@ -695,6 +769,12 @@ const App = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Swiggy/Flipkart Style AI Shopping Copilot Widget */}
+      <AICopilot
+        user={user}
+        onAddToCart={(item) => handleAddToCart(item.id, 1)}
+      />
     </div>
   );
 };

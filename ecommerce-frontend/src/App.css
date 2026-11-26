@@ -1,19 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --bg: #050508;
-  --surface: #0f0f16;
-  --surface-light: #181926;
-  --accent: #7c69ff;
-  --accent-gradient: linear-gradient(135deg, #7c69ff 0%, #3d33ff 100%);
-  --gold: #d4af37;
-  --gold-gradient: linear-gradient(135deg, #f9d976 0%, #d4af37 100%);
-  --text: #ffffff;
-  --text-muted: #8e919e;
-  --border: rgba(255, 255, 255, 0.08);
-  --glass: rgba(10, 10, 18, 0.7);
-  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 20px 50px -10px rgba(0, 0, 0, 0.7);
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-light: #f1f5f9;
+  --accent: #ff6b00;
+  --accent-gradient: linear-gradient(135deg, #ff6b00 0%, #ff8800 100%);
+  --gold: #f59e0b;
+  --gold-gradient: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --glass: rgba(255, 255, 255, 0.88);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 12px 36px -8px rgba(0, 0, 0, 0.12);
   --header-height: 90px;
   --sidebar-width: 300px;
 }
@@ -176,14 +176,14 @@ body {
 
 .sub-link:hover,
 .sub-link.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent);
+  background: rgba(255, 107, 0, 0.08);
   transform: translateX(5px);
 }
 
 .sub-link.active {
   color: var(--accent);
-  background: rgba(124, 105, 255, 0.1);
+  background: rgba(255, 107, 0, 0.12);
   font-weight: 600;
 }
 
@@ -204,6 +204,8 @@ body {
   background: var(--surface);
   padding: 1rem 2rem;
   border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .price-filters {
@@ -213,9 +215,9 @@ body {
 }
 
 .range-input {
-  background: var(--bg);
+  background: var(--surface-light);
   border: 1px solid var(--border);
-  color: white;
+  color: var(--text);
   padding: 0.5rem 1rem;
   border-radius: 10px;
   width: 100px;
@@ -280,15 +282,15 @@ body {
 }
 
 .product-info {
-  padding: 2rem;
-  background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.2));
+  padding: 1.5rem;
+  background: var(--surface);
 }
 
 .product-title {
   font-weight: 700;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   margin-bottom: 0.8rem;
-  color: white;
+  color: var(--text);
 }
 
 .price-box {
@@ -520,7 +522,7 @@ body {
 .v-price-now {
   font-size: 1.4rem;
   font-weight: 800;
-  color: white;
+  color: var(--text);
 }
 
 .v-discount-badge {
@@ -600,7 +602,7 @@ body {
   border: 1px solid var(--border);
   padding: 1rem;
   border-radius: 12px;
-  color: white;
+  color: var(--text);
   font-size: 1rem;
 }
 

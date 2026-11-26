@@ -27,6 +27,7 @@ public class DataSourceConfig {
 
     @Bean(name = "postgresDataSource")
     @Primary
+    @org.springframework.boot.autoconfigure.flyway.FlywayDataSource
     public DataSource postgresDataSource(
             @Qualifier("postgresDataSourceProperties") DataSourceProperties props) {
         return props.initializeDataSourceBuilder().build();
@@ -49,7 +50,6 @@ public class DataSourceConfig {
         return props.initializeDataSourceBuilder().build();
     }
 
-    
     /**
      * JdbcTemplate wired to MariaDB — injected into MariaDBVectorStore manually.
      * Keeps the VectorStore completely isolated from the PostgreSQL DataSource.
@@ -59,4 +59,16 @@ public class DataSourceConfig {
             @Qualifier("mariadbDataSource") DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
+
+    // @Bean
+    // public org.flywaydb.core.Flyway flyway(@Qualifier("postgresDataSource")
+    // DataSource dataSource) {
+    // org.flywaydb.core.Flyway flyway = org.flywaydb.core.Flyway.configure()
+    // .dataSource(dataSource)
+    // .locations("classpath:db/migration")
+    // .baselineOnMigrate(true)
+    // .load();
+    // flyway.migrate();
+    // return flyway;
+    // }
 }

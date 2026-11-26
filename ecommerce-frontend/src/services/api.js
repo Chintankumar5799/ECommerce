@@ -56,29 +56,34 @@ export const authService = {
   register: (userData) => api.post('/auth/register', userData),
 };
 
+export const addressService = {
+  getAddresses: () => api.get('/auth/addresses'),
+  addAddress: (addressData) => api.post('/auth/addresses', addressData),
+  deleteAddress: (id) => api.delete(`/auth/addresses/${id}`),
+};
+
 export const productService = {
-  getCategories: () => api.get('/category/getCategory'),
-  getProductsBySubCategoryId: (subId) => api.get(`/product/getProduct?subcategoryId=${subId}`),
-  getProductVariants: (productId) => api.get(`/product/getProductVariant?productId=${productId}`),
+  getCategories: () => api.get('/category/v1/getCategory'),
+  getProductsBySubCategoryId: (subId) => api.get(`/product/v1/getProductBySubCategory?subCategoryId=${subId}`),
+  getProductVariants: (productId) => api.get(`/product/v1/getProductVariant?productId=${productId}`),
   filterProducts: (params) => {
-    // Axios takes care of URLSearchParams if we pass params option,
-    // but the backend expects @RequestParam in a POST, so we'll append to URL.
     const query = new URLSearchParams(params).toString();
-    return api.post(`/product/filter?${query}`);
+    return api.post(`/product/v1/filter?${query}`);
   },
   buyProduct: (variantId, quantity) =>
-    api.post(`/product/buyProduct?variantId=${variantId}&quantity=${quantity}`),
+    api.post(`/product/v1/buyProduct?variantId=${variantId}&quantity=${quantity}`),
 };
 
 export const cartService = {
   addToCart: (userId, variantId, quantity) =>
-    api.post(`/cart/addToCart?userId=${userId}&variantId=${variantId}&quantity=${quantity}`),
+    api.post(`/cart/v1/addToCart?variantId=${variantId}&quantity=${quantity}`),
   addToWishlist: (userId, variantId, quantity) =>
-    api.post(`/cart/wishlist?userId=${userId}&variantId=${variantId}&quantity=${quantity}`),
+    api.post(`/cart/v1/wishlist?variantId=${variantId}`),
   changeStatus: (userId, variantId) =>
-    api.put(`/cart/changeStatus?userId=${userId}&variantId=${variantId}`),
-  getCart: (userId) => api.get(`/cart/getCart?userId=${userId}`),
-  removeItem: (id) => api.delete(`/cart/remove?id=${id}`),
+    api.put(`/cart/v1/changeStatus?variantId=${variantId}`),
+  getCart: (userId) => api.get(`/cart/v1/getCart?page=0&size=100`),
+  getWishlist: (userId) => api.get(`/cart/v1/getWishlist?page=0&size=100`),
+  removeItem: (id) => api.delete(`/cart/v1/remove?variantId=${id}`),
 };
 
 export const paymentService = {
@@ -86,8 +91,16 @@ export const paymentService = {
 };
 
 export const orderService = {
+  createOrderFromCart: (addressId) => api.post(`/order/createFromCart?addressId=${addressId}`),
+  orderHistory: () => api.get(`/order/v1/orderHistory`),
   confirmOrder: (userId, paymentIntentId) => 
-    api.post(`/order/confirm?userId=${userId}&paymentIntentId=${paymentIntentId}`)
+    api.post(`/order/v1/confirm?paymentIntentId=${paymentIntentId}`),
+  downloadInvoice: (orderId) => api.get(`/order/v1/invoice?orderId=${orderId}`, { responseType: 'blob' }),
+};
+
+export const aiService = {
+  chat: (message, userId) => api.post('/ai/chat', { message, userId }),
+  recommend: (prompt) => api.post('/ai/recommend', { prompt }),
 };
 
 export const sellerService = {

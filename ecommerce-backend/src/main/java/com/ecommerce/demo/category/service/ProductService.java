@@ -82,7 +82,6 @@ public class ProductService {
 		this.vectorIngestService = vectorIngestService;
 		this.eventPublisher = eventPublisher;
 		this.redisTemplate = redisTemplate;
-
 	}
 
 	@Transactional
@@ -167,6 +166,21 @@ public class ProductService {
 				// 🚨 YELL TO THE SYSTEM THAT A PRODUCT CHANGED!
 				eventPublisher.publishEvent(new ProductVectorSyncEvent(this, savedVariant));
 			}
+		} else {
+			// Create a default variant if none are provided
+			ProductVariants defaultVariant = new ProductVariants();
+			defaultVariant.setDiscount(productSaved.getDiscount());
+			defaultVariant.setOfferPrice(productSaved.getOfferPrice());
+			defaultVariant.setPrice(productSaved.getPrice());
+			defaultVariant.setProduct(productSaved);
+			defaultVariant.setQuantity(100L); // Default quantity
+
+			// Empty JSON node for attributes
+			ObjectMapper mapper = new ObjectMapper();
+			defaultVariant.setVariantAttributes(mapper.createObjectNode().put("Type", "Standard"));
+
+			ProductVariants savedVariant = productVariantsRepository.save(defaultVariant);
+			eventPublisher.publishEvent(new ProductVectorSyncEvent(this, savedVariant));
 		}
 
 		ProductResponse productResponse = new ProductResponse();

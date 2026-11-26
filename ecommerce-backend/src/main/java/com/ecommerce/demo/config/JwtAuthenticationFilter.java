@@ -57,6 +57,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         }
+
         if (token != null) {
             try {
                 if (jwtUtil.validateToken(token)) {

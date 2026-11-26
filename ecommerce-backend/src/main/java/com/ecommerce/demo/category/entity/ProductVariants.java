@@ -56,7 +56,7 @@ public class ProductVariants extends BaseEntity {
 	private JsonNode variantAttributes;
 
 	@Version
-	private Long version;
+	private Long version = 0L;
 
 	public long getVariantId() {
 		return variantId;

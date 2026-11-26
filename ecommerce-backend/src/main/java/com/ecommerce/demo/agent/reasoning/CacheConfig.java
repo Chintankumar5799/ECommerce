@@ -21,8 +21,8 @@ import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator
 // @EnableCaching
 public class CacheConfig {
 
-        @Bean
-        public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
+        @Bean("agentCacheManager")
+        public RedisCacheManager agentCacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
                 // Clone the spring boot default ObjectMapper and configure it for redis
                 // polymorphic typing
                 ObjectMapper cacheObjectMapper = objectMapper.copy();

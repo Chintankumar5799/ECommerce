@@ -127,10 +127,15 @@ public class ProductController {
 	}
 
 	@PostMapping("/v1/filter")
-	public ResponseEntity<Page<ProductResponse>> getFilteredProducts(@RequestParam Long categoryId,
-			@RequestParam Long subCategoryId, @RequestParam Long minPrice, @RequestParam Long maxPrice,
-			@RequestParam int page, @RequestParam int size, @RequestParam String sortBy,
-			@RequestParam String direction) {
+	public ResponseEntity<Page<ProductResponse>> getFilteredProducts(
+			@RequestParam(required = false) Long categoryId,
+			@RequestParam(required = false) Long subCategoryId, 
+			@RequestParam(required = false) Long minPrice, 
+			@RequestParam(required = false) Long maxPrice,
+			@RequestParam(defaultValue = "0") int page, 
+			@RequestParam(defaultValue = "10") int size, 
+			@RequestParam(defaultValue = "productName") String sortBy,
+			@RequestParam(defaultValue = "asc") String direction) {
 
 		// FilterService filterService=new
 		// FilterService(categoryId,subCategoryId,minPrice,maxPrice);

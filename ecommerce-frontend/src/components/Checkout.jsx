@@ -6,7 +6,13 @@ import { X, CreditCard, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Replace with your actual Stripe publishable key
-const stripePromise = loadStripe('pk_test_51SiTHVRdrzVkXTxr64opYlISOue6NrBBFurDNtl206E3PceilcMXSHXH1ipY4aaA2RYWeFIt4lE0N0mnSavY0vRX00QCWmm3g4');
+let stripePromise;
+const getStripe = () => {
+    if (!stripePromise) {
+        stripePromise = loadStripe('pk_test_51SiTHVRdrzVkXTxr64opYlISOue6NrBBFurDNtl206E3PceilcMXSHXH1ipY4aaA2RYWeFIt4lE0N0mnSavY0vRX00QCWmm3g4');
+    }
+    return stripePromise;
+};
 
 const CARD_ELEMENT_OPTIONS = {
     style: {
@@ -175,7 +181,7 @@ export const CheckoutModal = ({ isOpen, onClose, amount, user, onSuccess }) => {
                             <h3>${(amount || 0).toFixed(2)}</h3>
                         </div>
 
-                        <Elements stripe={stripePromise}>
+                        <Elements stripe={getStripe()}>
                             <CheckoutForm amount={amount} user={user} onCancel={onClose} onSuccess={onSuccess} />
                         </Elements>
                     </motion.div>
