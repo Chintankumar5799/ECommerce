@@ -16,25 +16,25 @@ pipeline {
             steps {
                 dir('ecommerce-backend') {
                     bat 'mvn clean package -DskipTests'
-                    // bat 'docker build -t chintankumar5799/ecommerce-backend .'
-                    // bat 'docker push chintankumar5799/ecommerce-backend'
+                    bat 'docker build -t chintankumar5799/ecommerce-backend .'
+                    bat 'docker push chintankumar5799/ecommerce-backend'
                 }
             }
         }
 
-        stage('Docker Build') {
-            steps {
-                dir('ecommerce-backend') {
-                    bat 'docker build -t %DOCKER_IMAGE% .'
-                }
-            }
-        }
+        // stage('Docker Build') {
+        //     steps {
+        //         dir('ecommerce-backend') {
+        //             bat 'docker build -t chintankumar5799/ecommerce-backend .'
+        //         }
+        //     }
+        // }
 
-        stage('Docker Push') {
-            steps {
-                bat 'docker push %DOCKER_IMAGE%'
-            }
-        }
+        // stage('Docker Push') {
+        //     steps {
+        //         bat 'docker push chintankumar5799/ecommerce-backend'
+        //     }
+        // }
 
         
     }
